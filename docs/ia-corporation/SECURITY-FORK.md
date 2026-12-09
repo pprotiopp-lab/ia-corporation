@@ -26,3 +26,11 @@ Detalhes e justificativa: `IA-CORPORATION-SPEC.md`, seções 5 e 6.
 `pnpm test` roda a suíte original (237) mais `src/__tests__/security-auth.test.ts` (18 testes):
 401 sem token, 401 com token errado, 403 com Origin ou Host falsos, preflight negado, WebSocket recusado,
 dashboard estático sem token mas com checagem de Host, AgentServer e skills perigosos desligados por padrão.
+
+## Validação no Windows nativo (Fase 0, 2026-12-09)
+
+- Máquina do founder: Windows, PowerShell, Node ≥22, pnpm.
+- Testes de segurança do Passo 0 (`security-auth.test.ts`): **18/18 passam**.
+- Base upstream (c117ae9) no mesmo PC: 28 falhas / 237 testes (6 arquivos). Nossa branch: as mesmas 28 falhas / 255 testes. Ou seja, **nenhuma regressão**; as 28 são limitações do upstream no Windows nativo (socket Unix em `%TEMP%` → EACCES, SQLite somente leitura, permissões de arquivo).
+- Consequência: recursos que dependem de socket Unix (codex-daemon, claude-inbox, host-inbox) e do channel-store não são confiáveis no Windows nativo. Decisão pendente: usar WSL2 para esses caminhos.
+- Lição de teste: `localhost` pode resolver para `::1` no Windows; testes devem conectar em `localhost`, não em `127.0.0.1`.
