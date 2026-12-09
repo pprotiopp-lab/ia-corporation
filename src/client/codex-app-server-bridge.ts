@@ -1,8 +1,8 @@
 import { EventEmitter } from "node:events";
-import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
 import { basename } from "node:path";
+import { spawnCodex } from "./spawn-codex.js";
 import { buildAppServerArgs, buildRemoteArgs, buildRemoteHint, codexAuthHeaders } from "../security/codex-auth.js";
 import { CodexAppServerClient, type InjectionContext } from "./codex-app-server-client.js";
 import { ChannelTransport } from "./channel-transport.js";
@@ -249,8 +249,7 @@ export class CodexAppServerBridge extends EventEmitter {
       appServerEnv.AGENT_BRIDGE_IDENTITY = this.identity;
     }
 
-    this.appServerProcess = spawn(
-      "codex",
+    this.appServerProcess = spawnCodex(
       buildAppServerArgs(listenUrl),
       {
         stdio: ["ignore", "pipe", "pipe"],

@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawnCodex } from "../../client/spawn-codex.js";
 import { buildRemoteArgs, buildRemoteHint, codexTuiEnv } from "../../security/codex-auth.js";
 import { createWriteStream } from "node:fs";
 import { join } from "node:path";
@@ -135,7 +135,7 @@ export function registerCodexCommand(program: Command): void {
       const tuiEnv: NodeJS.ProcessEnv = codexTuiEnv({ ...process.env, AGENT_BRIDGE_PROJECT: projectPath });
       if (options.identity) tuiEnv.AGENT_BRIDGE_IDENTITY = options.identity;
 
-      const tui = spawn("codex", buildRemoteArgs(appServerWsUrl), {
+      const tui = spawnCodex(buildRemoteArgs(appServerWsUrl), {
         stdio: "inherit",
         cwd: projectPath,
         env: tuiEnv,
