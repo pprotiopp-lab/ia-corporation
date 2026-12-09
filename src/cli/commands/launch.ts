@@ -5,7 +5,8 @@
 // older than 2.1.224 (or when --legacy-channels asks for it).
 //
 // Replaces the user's `claude-oab` shell alias.
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
+import { spawnCli } from "../../client/spawn-codex.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Command } from "commander";
@@ -56,7 +57,7 @@ export function registerLaunchCommand(program: Command): void {
       const passthrough: string[] = command.args ?? [];
       const legacyChannels =
         options.legacyChannels === true ||
-        !claudeSupportsInboxSocket(spawnSync("claude", ["--version"], { encoding: "utf8" }).stdout);
+        !claudeSupportsInboxSocket(spawnSync("claude", ["--version"], { encoding: "utf8", shell: process.platform === "win32" }).stdout);
       const args = [
         ...(legacyChannels ? ["--dangerously-load-development-channels", "server:open-agent-bridge"] : []),
         ...passthrough,
@@ -66,7 +67,7 @@ export function registerLaunchCommand(program: Command): void {
       if (identity) console.log(chalk.dim(`  Identity:  ${identity}`));
       console.log();
 
-      const child = spawn("claude", args, { stdio: "inherit", cwd: projectPath, env });
+      const child = spawnCli("claude", args, { stdio: "inherit", cwd: projectPath, env });
 
       child.on("error", (err: NodeJS.ErrnoException) => {
         if (err.code === "ENOENT") {

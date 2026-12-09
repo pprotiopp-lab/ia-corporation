@@ -12,15 +12,24 @@ export function quoteWinArg(arg: string): string {
  * Node cannot spawn without a shell (ENOENT / EINVAL), so a shell is used there
  * and arguments are quoted. Elsewhere it is spawned directly.
  */
-export function spawnCodex(
+export function spawnCli(
+  command: string,
   args: string[],
   options: SpawnOptions,
   platform: NodeJS.Platform = process.platform,
 ): ChildProcess {
   if (platform === "win32") {
-    return spawn("codex", args.map(quoteWinArg), { ...options, shell: true });
+    return spawn(command, args.map(quoteWinArg), { ...options, shell: true });
   }
-  return spawn("codex", args, options);
+  return spawn(command, args, options);
+}
+
+export function spawnCodex(
+  args: string[],
+  options: SpawnOptions,
+  platform: NodeJS.Platform = process.platform,
+): ChildProcess {
+  return spawnCli("codex", args, options, platform);
 }
 
 /**
