@@ -8,7 +8,7 @@ const WS_BASE_PROTOCOL = "oab.v1";
 const WS_TOKEN_PROTOCOL_PREFIX = "oab-token.";
 
 export function initAuth(): void {
-  const match = /(?:^#|&)token=([^&]+)/.exec(window.location.hash);
+  const match = /(?:^#\/?|&)token=([^&]+)/.exec(window.location.hash);
   if (!match) return;
   try {
     sessionStorage.setItem(STORAGE_KEY, decodeURIComponent(match[1]));
