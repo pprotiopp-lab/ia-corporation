@@ -21,7 +21,7 @@ async function displayMessage(format: string): Promise<string | undefined> {
 }
 
 export async function detectCurrentTmuxBinding(explicitPane?: string): Promise<TmuxBindingInfo | undefined> {
-  const pane = explicitPane ?? process.env.TMUX_PANE;
+  const pane = explicitPane ?? process.env["TMUX_PANE"];
   if (!pane) return undefined;
 
   const sessionName = await displayMessage("#{session_name}");

@@ -30,8 +30,8 @@ export function registerMcpCommand(program: Command): void {
       const bridge = new McpAgentBridge({
         registryUrl: options.registryUrl,
         auto: options.auto !== false,
-        projectPath: options.project ?? process.env.AGENT_BRIDGE_PROJECT ?? process.cwd(),
-        identity: options.identity ?? process.env.AGENT_BRIDGE_IDENTITY,
+        projectPath: options.project ?? process.env["AGENT_BRIDGE_PROJECT"] ?? process.cwd(),
+        identity: options.identity ?? process.env["AGENT_BRIDGE_IDENTITY"],
       });
       await bridge.start("stdio");
     });
@@ -47,7 +47,7 @@ export function registerMcpCommand(program: Command): void {
         registryUrl: options.registryUrl,
       });
       console.error(chalk.cyan("[MCP Server] Starting HTTP/SSE MCP server..."));
-      await bridge.start("http", parseInt(options.port, 10));
+      await bridge.start("http", parseInt(options.port));
     });
 
   // ── mcp config ────────────────────────────────────────────────────────────
@@ -71,13 +71,13 @@ export function registerMcpCommand(program: Command): void {
 
       if (options.write) {
         const { merged } = writeMcpConfig(resolve(".mcp.json"), entry);
-        console.log(`${chalk.green("✓")} .mcp.json ${merged ? "updated" : "written"}`);
+        console.log(chalk.green("✓") + ` .mcp.json ${merged ? "updated" : "written"}`);
         console.log(chalk.dim(`  Project:  ${projectPath}`));
         if (options.identity) console.log(chalk.dim(`  Identity: ${options.identity}`));
         console.log(chalk.dim(`  Mode:     ${mode}`));
         console.log(chalk.dim("  Restart Claude Code to pick up the new server"));
       } else {
-        console.log(`\n${chalk.bold("Add to your .mcp.json:")}\n`);
+        console.log("\n" + chalk.bold("Add to your .mcp.json:") + "\n");
         console.log(json);
         console.log();
         console.log(chalk.dim("Or run: open-agent-bridge mcp config --write"));

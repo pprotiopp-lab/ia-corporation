@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { WebSocket } from "ws";
-import type { ChannelTransport } from "./channel-transport.js";
+import { ChannelTransport } from "./channel-transport.js";
 import { ConversationSessionStore, type ConversationSessionState, type ListedConversationSession, type ResolvedReplyContext } from "./conversation-session-store.js";
 import type { AgentMessage, AgentRegistration, ChannelAck, ChannelDeliveryState, ChannelMessage } from "../types/messages.js";
 
@@ -413,7 +413,7 @@ export class ChannelClientRuntime {
     if (this.destroyed || this.reconnectTimer) return;
     if (this.reconnectAttempts >= this.maxReconnectAttempts) return;
     this.reconnectAttempts++;
-    const baseDelay = this.reconnectDelayMs * 1.5 ** (this.reconnectAttempts - 1);
+    const baseDelay = this.reconnectDelayMs * Math.pow(1.5, this.reconnectAttempts - 1);
     const jitter = Math.random() * 1_000;
     const delay = Math.min(baseDelay + jitter, 30_000);
     this.reconnectTimer = setTimeout(() => {

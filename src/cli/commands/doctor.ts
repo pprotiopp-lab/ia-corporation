@@ -196,7 +196,7 @@ export function registerDoctorCommand(program: Command): void {
       console.log(chalk.bold("\nopen-agent-bridge doctor\n"));
       for (const c of checks) {
         const icon = c.ok ? chalk.green("✓") : c.optional ? chalk.yellow("○") : chalk.red("✗");
-        console.log(`  ${icon} ${c.name} ${chalk.dim(`— ${c.detail}`)}`);
+        console.log(`  ${icon} ${c.name} ${chalk.dim("— " + c.detail)}`);
       }
 
       const required = checks.filter((c) => !c.optional);

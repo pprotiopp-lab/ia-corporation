@@ -165,8 +165,8 @@ export function detectDynamicSkills(projectPath: string): BaseSkill[] {
   const hasTests = ["jest.config", "vitest.config", "pytest.ini", "pyproject.toml", "pom.xml"].some(
     (f) =>
       existsSync(join(projectPath, f)) ||
-      existsSync(join(projectPath, `${f}.ts`)) ||
-      existsSync(join(projectPath, `${f}.js`))
+      existsSync(join(projectPath, f + ".ts")) ||
+      existsSync(join(projectPath, f + ".js"))
   );
   if (hasTests) skills.push(new RunTestsSkill());
 

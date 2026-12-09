@@ -23,13 +23,13 @@ export function registerUpCommand(program: Command): void {
       try {
         const { alreadyRunning, pid } = await startDaemon({ port });
         if (alreadyRunning) {
-          console.log(`${chalk.green("✓")} Registry already up on http://localhost:${port}`);
+          console.log(chalk.green("✓") + ` Registry already up on http://localhost:${port}`);
         } else {
-          console.log(`${chalk.green("✓")} Registry up on http://localhost:${port}${chalk.dim(` (pid ${pid})`)}`);
+          console.log(chalk.green("✓") + ` Registry up on http://localhost:${port}` + chalk.dim(` (pid ${pid})`));
         }
         console.log(chalk.dim(`  Dashboard: http://localhost:${port}/dashboard`));
       } catch (err) {
-        console.error(`${chalk.red("✗")} ${err instanceof Error ? err.message : String(err)}`);
+        console.error(chalk.red("✗") + " " + (err instanceof Error ? err.message : String(err)));
         process.exit(1);
       }
     });
@@ -40,13 +40,13 @@ export function registerUpCommand(program: Command): void {
     .action(async () => {
       const res = await stopDaemon();
       if (res.stopped) {
-        console.log(`${chalk.green("✓")} Registry stopped`);
+        console.log(chalk.green("✓") + " Registry stopped");
       } else if (res.reason === "not-running") {
         console.log(chalk.dim("Registry was not running"));
       } else if (res.reason === "stale-pid-cleared") {
-        console.log(`${chalk.yellow("⚠")} Cleared a stale PID file (process was already gone)`);
+        console.log(chalk.yellow("⚠") + " Cleared a stale PID file (process was already gone)");
       } else {
-        console.log(`${chalk.yellow("⚠")} A registry is running but was not started as a daemon here — stop it where it was launched.`);
+        console.log(chalk.yellow("⚠") + " A registry is running but was not started as a daemon here — stop it where it was launched.");
       }
     });
 
@@ -59,13 +59,13 @@ export function registerUpCommand(program: Command): void {
       const up = await client.isAvailable();
 
       if (!up) {
-        console.log(`${chalk.red("✗")} Registry: down${chalk.dim(`  (${options.registryUrl})`)}`);
+        console.log(chalk.red("✗") + " Registry: down" + chalk.dim(`  (${options.registryUrl})`));
         console.log(chalk.dim("  Start it with: oab up"));
         return;
       }
 
       const health = await client.health();
-      console.log(`${chalk.green("✓")} Registry: up`);
+      console.log(chalk.green("✓") + " Registry: up");
       console.log(`  URL:       ${options.registryUrl}`);
       console.log(`  Agents:    ${health.agents}`);
 

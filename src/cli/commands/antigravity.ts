@@ -117,18 +117,18 @@ export function registerAntigravityCommand(program: Command): void {
     .action(() => {
       const pluginDir = resolve(__dirname, "../../../plugins/open-agent-bridge");
       if (!existsSync(join(pluginDir, "plugin.json"))) {
-        console.error(`${chalk.red("✗")} plugin not found at ${pluginDir}`);
+        console.error(chalk.red("✗") + ` plugin not found at ${pluginDir}`);
         process.exit(1);
       }
       try {
         execFileSync("agy", ["plugin", "install", pluginDir], { stdio: "inherit" });
       } catch {
-        console.error(`${chalk.red("✗")} \`agy plugin install\` failed — is agy ≥ 1.3 on PATH?`);
+        console.error(chalk.red("✗") + " `agy plugin install` failed — is agy ≥ 1.3 on PATH?");
         process.exit(1);
       }
       // Where the sidecar lived before plugins carried it; agy no longer loads it.
       rmSync(join(homedir(), ".gemini", "config", "sidecars", "open-agent-bridge"), { recursive: true, force: true });
-      console.log(`${chalk.green("✓")} open-agent-bridge plugin installed in agy — restart agy to load it.`);
+      console.log(chalk.green("✓") + " open-agent-bridge plugin installed in agy — restart agy to load it.");
     });
 
   // ── antigravity attach ───────────────────────────────────────────────────────

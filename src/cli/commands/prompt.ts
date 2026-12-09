@@ -39,13 +39,13 @@ export function registerPromptCommand(program: Command): void {
     .action((options: { force?: boolean }) => {
       const path = globalPromptTemplatePath();
       if (existsSync(path) && !options.force) {
-        console.error(`${chalk.yellow("!")} ${path} already exists — edit it, or pass --force to start over.`);
+        console.error(chalk.yellow("!") + ` ${path} already exists — edit it, or pass --force to start over.`);
         process.exitCode = 1;
         return;
       }
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, `${PLACEHOLDERS}\n${DEFAULT_PROMPT_TEMPLATE}\n`);
-      console.log(`${chalk.green("✓")} Wrote ${path} — every agent uses it from its next message.`);
+      console.log(chalk.green("✓") + ` Wrote ${path} — every agent uses it from its next message.`);
     });
 
   prompt

@@ -19,16 +19,16 @@ export function registerRegistryCommand(program: Command): void {
       if (options.daemon) {
         const { alreadyRunning, pid } = await startDaemon({ port });
         if (alreadyRunning) {
-          console.log(`${chalk.green("✓")} Registry already running on http://localhost:${port}`);
+          console.log(chalk.green("✓") + ` Registry already running on http://localhost:${port}`);
         } else {
-          console.log(`${chalk.green("✓")} Registry daemon started on http://localhost:${port}${chalk.dim(` (pid ${pid})`)}`);
+          console.log(chalk.green("✓") + ` Registry daemon started on http://localhost:${port}` + chalk.dim(` (pid ${pid})`));
         }
         return;
       }
 
       const server = new RegistryServer(port);
       await server.start();
-      console.log(`${chalk.green("✓")} Registry running on http://localhost:${port}`);
+      console.log(chalk.green("✓") + ` Registry running on http://localhost:${port}`);
       const stop = async () => { await server.stop(); process.exit(0); };
       process.on("SIGINT", () => void stop());
       process.on("SIGTERM", () => void stop());
@@ -41,13 +41,13 @@ export function registerRegistryCommand(program: Command): void {
     .action(async () => {
       const res = await stopDaemon();
       if (res.stopped) {
-        console.log(`${chalk.green("✓")} Registry stopped`);
+        console.log(chalk.green("✓") + " Registry stopped");
       } else if (res.reason === "not-running") {
         console.log(chalk.dim("Registry was not running"));
       } else if (res.reason === "stale-pid-cleared") {
-        console.log(`${chalk.yellow("⚠")} Cleared a stale PID file (process was already gone)`);
+        console.log(chalk.yellow("⚠") + " Cleared a stale PID file (process was already gone)");
       } else {
-        console.log(`${chalk.yellow("⚠")} A registry is running but was not started as a daemon here — stop it where it was launched.`);
+        console.log(chalk.yellow("⚠") + " A registry is running but was not started as a daemon here — stop it where it was launched.");
       }
     });
 
@@ -59,10 +59,10 @@ export function registerRegistryCommand(program: Command): void {
       const client = new RegistryClient(options.registryUrl);
       try {
         const health = await client.health();
-        console.log(`${chalk.green("✓")} Registry is healthy`);
+        console.log(chalk.green("✓") + " Registry is healthy");
         console.log(`  Agents: ${health.agents}`);
       } catch {
-        console.log(`${chalk.red("✗")} Registry not available at ${options.registryUrl}`);
+        console.log(chalk.red("✗") + " Registry not available at " + options.registryUrl);
       }
     });
 }

@@ -84,9 +84,9 @@ export function registerInitCommand(program: Command): void {
 
       if (clients.length === 0) clients = ["claude"];
 
-      const ok = (msg: string) => (interactive ? p.log.success(msg) : console.log(`${chalk.green("✓")} ${msg}`));
-      const warn = (msg: string) => (interactive ? p.log.warn(msg) : console.warn(`${chalk.yellow("⚠")} ${msg}`));
-      const fail = (msg: string) => (interactive ? p.log.error(msg) : console.error(`${chalk.red("✗")} ${msg}`));
+      const ok = (msg: string) => (interactive ? p.log.success(msg) : console.log(chalk.green("✓") + " " + msg));
+      const warn = (msg: string) => (interactive ? p.log.warn(msg) : console.warn(chalk.yellow("⚠") + " " + msg));
+      const fail = (msg: string) => (interactive ? p.log.error(msg) : console.error(chalk.red("✗") + " " + msg));
 
       // 1. Write .mcp.json (Claude Code reads this directly).
       const entry = buildMcpServerEntry({ projectPath, identity, mode });
@@ -98,7 +98,7 @@ export function registerInitCommand(program: Command): void {
         const { started } = await ensureRegistry({ port, cwd: projectPath });
         ok(started ? `Registry started on :${port}` : `Registry already up on :${port}`);
       } catch (err) {
-        fail(`Could not start registry: ${err instanceof Error ? err.message : String(err)}`);
+        fail("Could not start registry: " + (err instanceof Error ? err.message : String(err)));
       }
 
       // 3. Configure plugin-based clients by reusing their existing installers.
@@ -164,8 +164,8 @@ export function registerInitCommand(program: Command): void {
         p.note(lines.join("\n"), "Next steps");
         p.outro(chalk.green("Ready."));
       } else {
-        console.log(`\n${chalk.bold("Next steps:")}`);
-        for (const l of lines) console.log(`  ${l}`);
+        console.log("\n" + chalk.bold("Next steps:"));
+        for (const l of lines) console.log("  " + l);
         console.log();
       }
     });

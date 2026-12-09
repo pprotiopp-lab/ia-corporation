@@ -401,7 +401,7 @@ export class ChannelStore {
     );
     const pendingReply = pendingMessages.length > 0 && !expired;
     const lastAckState = acknowledgements.length > 0
-      ? acknowledgements[acknowledgements.length - 1]?.state
+      ? acknowledgements[acknowledgements.length - 1]!.state
       : undefined;
 
     let status: ChannelConversationListEntry["status"] = "active";

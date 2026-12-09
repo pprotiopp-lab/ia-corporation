@@ -148,7 +148,7 @@ export class RegistryServer {
     // Avoids cross-origin fetch issues; dashboard uses /agents/:id/ag-ui (same-origin via proxy)
     this.app.post("/agents/:id/ag-ui", async (req, res) => {
       const entry = this.store.get(req.params.id);
-      if (!entry?.url) {
+      if (!entry || !entry.url) {
         res.status(404).json({ error: "Agent not found or has no URL" });
         return;
       }
@@ -672,9 +672,9 @@ export class RegistryServer {
           reject(err);
         }
       };
-      this.httpServer?.once("error", onError);
-      this.httpServer?.listen(this.port, "localhost", () => {
-        this.httpServer?.removeListener("error", onError);
+      this.httpServer!.once("error", onError);
+      this.httpServer!.listen(this.port, "localhost", () => {
+        this.httpServer!.removeListener("error", onError);
         resolve();
       });
     });

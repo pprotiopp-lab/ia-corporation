@@ -149,7 +149,7 @@ export class TaskStore {
     if (existingTimer) clearTimeout(existingTimer);
     const timer = setTimeout(() => {
       const current = this.tasks.get(id);
-      if (current?.status.state !== "input-required") return;
+      if (!current || current.status.state !== "input-required") return;
       this.fail(id, `Timed out waiting for reply in conversation ${params.conversationId}`);
       this.conversationToTask.delete(params.conversationId);
       this.taskToConversation.delete(id);
@@ -177,7 +177,7 @@ export class TaskStore {
     if (!taskId) return undefined;
 
     const task = this.tasks.get(taskId);
-    if (task?.status.state !== "input-required") return undefined;
+    if (!task || task.status.state !== "input-required") return undefined;
 
     const conversationId = params.conversationId ??
       this.taskToConversation.get(taskId) ??
@@ -705,7 +705,7 @@ async function listDirectory(rootDir: string, maxDepth: number, current = 0): Pr
       continue;
     }
 
-    const rel = fullPath.replace(`${rootDir}/`, "");
+    const rel = fullPath.replace(rootDir + "/", "");
     results.push(isDir ? `${rel}/` : rel);
 
     if (isDir) {

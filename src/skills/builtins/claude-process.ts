@@ -109,9 +109,9 @@ export class ClaudeProcess {
 
     this.stdoutBuffer = "";
 
-    this.proc.stdout?.on("data", (chunk: Buffer) => this._onData(chunk));
+    this.proc.stdout!.on("data", (chunk: Buffer) => this._onData(chunk));
 
-    this.proc.stderr?.on("data", (chunk: Buffer) => {
+    this.proc.stderr!.on("data", (chunk: Buffer) => {
       const text = chunk.toString();
       // Only log non-empty stderr (API errors etc.)
       const trimmed = text.trim();
@@ -209,7 +209,7 @@ export class ClaudeProcess {
     });
 
     try {
-      this.proc?.stdin?.write(`${message}\n`);
+      this.proc!.stdin!.write(message + "\n");
     } catch (err) {
       this._settleActive(null, new Error(`Failed to write to claude stdin: ${(err as Error).message}`));
     }

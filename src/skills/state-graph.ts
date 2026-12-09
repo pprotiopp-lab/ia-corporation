@@ -89,7 +89,7 @@ export class CompiledGraph<S extends Record<string, unknown>> {
 
       // Fan-out: run parallel nodes and merge
       if (next.length > 1) {
-        const updates = await Promise.all(next.map((n) => this.nodes.get(n)?.(state)));
+        const updates = await Promise.all(next.map((n) => this.nodes.get(n)!(state)));
         for (const u of updates) {
           state = this.applyReducers(state, u);
         }

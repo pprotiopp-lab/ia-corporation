@@ -41,7 +41,7 @@ export function registerPiCommand(program: Command): void {
       mkdirSync(dir, { recursive: true });
       const dest = join(dir, "open-agent-bridge.ts");
       copyFileSync(source, dest);
-      console.log(`${chalk.green("✓")} pi extension installed at ${dest}`);
+      console.log(chalk.green("✓") + ` pi extension installed at ${dest}`);
       console.log(chalk.dim("  Restart pi (or /reload). Incoming messages then arrive as a new turn."));
     });
 }

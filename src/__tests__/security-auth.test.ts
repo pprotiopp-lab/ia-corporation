@@ -99,7 +99,7 @@ describe("auth primitives", () => {
     expect(tokensEqual(TOKEN, TOKEN)).toBe(true);
     expect(tokensEqual(TOKEN, WRONG)).toBe(false);
     expect(tokensEqual(TOKEN, "")).toBe(false);
-    expect(tokensEqual(TOKEN, `${TOKEN}x`)).toBe(false);
+    expect(tokensEqual(TOKEN, TOKEN + "x")).toBe(false);
   });
 
   it("extracts the bearer token and the websocket protocol token", () => {

@@ -48,7 +48,7 @@ export function registerAskCommand(program: Command): void {
               options.registryUrl,
               entry.agentId,
               {
-                fromAgentId: `cli-${Date.now()}`,
+                fromAgentId: "cli-" + Date.now(),
                 message,
                 skillId: options.skill,
               }
