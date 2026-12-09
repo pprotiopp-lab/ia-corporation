@@ -40,7 +40,7 @@ describe("mergeFeed", () => {
   });
 
   it("junta as cópias do comentário do fundador numa linha só", () => {
-    const copies = founderComment("bora", ["a", "b"], "g1", 5).map((c, i) => msg({ ...c, messageId: `m${i}` }));
+    const copies = founderComment("bora", [{ agentId: "a" }, { agentId: "b" }], "g1", 5).map((c, i) => msg({ ...c, messageId: `m${i}` }));
     const feed = mergeFeed(copies);
     expect(feed.length).toBe(1);
     expect(feed[0]?.speaker).toBe("founder");
@@ -49,14 +49,19 @@ describe("mergeFeed", () => {
 
 describe("founderComment", () => {
   it("gera uma cópia por CEO, mesmo conteúdo e groupId", () => {
-    const c = founderComment("  oi  ", ["a", "b"], "g", 1);
+    const c = founderComment("  oi  ", [{ agentId: "a", identity: "empresa" }, { agentId: "b" }], "g", 1);
     expect(c.map((x) => x.toAgentId)).toEqual(["a", "b"]);
     expect(new Set(c.map((x) => x.meta.groupId)).size).toBe(1);
     expect(c[0]?.content).toBe("oi");
   });
+  it("leva o identity de cada CEO (sem ele, a mensagem cai em global)", () => {
+    const c = founderComment("oi", [{ agentId: "a", identity: "empresa" }, { agentId: "b" }], "g", 1);
+    expect(c.map((x) => x.identity)).toEqual(["empresa", "global"]);
+    expect(c[0]?.conversationId).toBe("company-chat-empresa");
+  });
   it("recusa vazio, grande demais e sem CEO online", () => {
-    expect(() => founderComment("  ", ["a"], "g")).toThrow(/empty/);
-    expect(() => founderComment("x".repeat(4001), ["a"], "g")).toThrow(/too long/);
+    expect(() => founderComment("  ", [{ agentId: "a" }], "g")).toThrow(/empty/);
+    expect(() => founderComment("x".repeat(4001), [{ agentId: "a" }], "g")).toThrow(/too long/);
     expect(() => founderComment("oi", [], "g")).toThrow(/no CEO/);
   });
 });

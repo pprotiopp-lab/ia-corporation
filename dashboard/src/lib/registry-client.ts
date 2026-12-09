@@ -111,6 +111,7 @@ export async function createChannelMessage(input: {
   requiresAck?: boolean;
   expectsResponse?: boolean;
   expiresAt?: number;
+  identity?: string;
 }): Promise<ChannelMessagePayload> {
   const res = await authFetch(`${BASE}/channel/messages`, {
     method: "POST",
@@ -128,6 +129,7 @@ export async function createChannelMessage(input: {
       requiresAck: input.requiresAck ?? true,
       expectsResponse: input.expectsResponse ?? true,
       expiresAt: input.expiresAt,
+      identity: input.identity,
     }),
   });
   if (!res.ok) throw new Error(`Channel message failed: ${res.status}`);

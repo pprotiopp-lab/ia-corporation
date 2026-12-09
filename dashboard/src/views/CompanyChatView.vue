@@ -65,6 +65,7 @@ import {
   fetchChannelConversations,
 } from "@/lib/registry-client";
 import {
+  type CommentTarget,
   type FeedItem,
   type FeedMessage,
   type Speaker,
@@ -74,7 +75,7 @@ import {
 } from "@company/chat-feed";
 
 const feed = ref<FeedItem[]>([]);
-const ceoIds = ref<string[]>([]);
+const ceoTargets = ref<CommentTarget[]>([]);
 const draft = ref("");
 const sending = ref(false);
 const error = ref("");
@@ -82,7 +83,7 @@ const sendError = ref("");
 const scroller = ref<HTMLElement | null>(null);
 let timer: ReturnType<typeof setInterval> | undefined;
 
-const online = computed(() => `${ceoIds.value.length} CEO(s) online`);
+const online = computed(() => `${ceoTargets.value.length} sessão(ões) de CEO online`);
 
 function color(s: Speaker): string {
   return { founder: "#d4a017", claude: "#d97757", codex: "#10a37f", other: "#888" }[s];
@@ -103,10 +104,10 @@ function time(ts: number): string {
 async function load() {
   try {
     const [convs, agents] = await Promise.all([fetchChannelConversations(), fetchAgents()]);
-    ceoIds.value = agents
+    ceoTargets.value = agents
       .filter((a) => a.entryType === "client" && a.healthy)
       .filter((a) => ["claude", "codex"].includes(speakerOf({ fromAgentId: a.agentId, fromAgentName: a.name })))
-      .map((a) => a.agentId);
+      .map((a) => ({ agentId: a.agentId, identity: a.identity }));
     const snaps = await Promise.all(convs.map((c) => fetchChannelConversation(c.conversationId)));
     const all = snaps.flatMap((s) => s.messages) as unknown as FeedMessage[];
     const wasAtEnd = !scroller.value || scroller.value.scrollHeight - scroller.value.scrollTop - scroller.value.clientHeight < 40;
@@ -125,7 +126,7 @@ async function send() {
   sendError.value = "";
   sending.value = true;
   try {
-    const copies = founderComment(draft.value, ceoIds.value, crypto.randomUUID());
+    const copies = founderComment(draft.value, ceoTargets.value, crypto.randomUUID());
     for (const c of copies) await createChannelMessage({ ...c, requiresAck: false, expectsResponse: false });
     draft.value = "";
     await load();

@@ -54,24 +54,46 @@ export function mergeFeed(messages: FeedMessage[]): FeedItem[] {
   return out;
 }
 
-/** Cópias do comentário do fundador: uma por CEO, todas com o mesmo groupId. */
+export interface CommentTarget {
+  agentId: string;
+  /** Namespace da sessão do CEO ("global" quando ausente). */
+  identity?: string;
+}
+
+/**
+ * Cópias do comentário do fundador: uma por CEO, todas com o mesmo groupId.
+ * Cada cópia leva o `identity` do destinatário; sem ele a mensagem cairia em
+ * "global" e a parede de identidade do receptor a descartaria.
+ */
 export function founderComment(
   text: string,
-  ceoAgentIds: string[],
+  targets: CommentTarget[],
   groupId: string,
   now: number = Date.now(),
-): { fromAgentId: string; fromAgentName: string; toAgentId: string; kind: "chat"; content: string; conversationId: string; meta: { groupId: string; founderComment: true }; createdAt: number }[] {
+): {
+  fromAgentId: string;
+  fromAgentName: string;
+  toAgentId: string;
+  kind: "chat";
+  content: string;
+  conversationId: string;
+  identity: string;
+  meta: { groupId: string; founderComment: true };
+  createdAt: number;
+}[] {
   const content = text.trim();
   if (!content) throw new Error("empty comment");
   if (content.length > 4000) throw new Error("comment too long (max 4000)");
-  if (ceoAgentIds.length === 0) throw new Error("no CEO online to receive the comment");
-  return ceoAgentIds.map((toAgentId) => ({
+  if (targets.length === 0) throw new Error("no CEO online to receive the comment");
+  return targets.map((t) => ({
     fromAgentId: FOUNDER_ID,
     fromAgentName: "Thiago (fundador)",
-    toAgentId,
+    toAgentId: t.agentId,
     kind: "chat" as const,
     content,
-    conversationId: COMPANY_CHAT_CONVERSATION,
+    // Uma conversa por identity: o canal isola por namespace.
+    conversationId: `${COMPANY_CHAT_CONVERSATION}-${t.identity || "global"}`,
+    identity: t.identity || "global",
     meta: { groupId, founderComment: true as const },
     createdAt: now,
   }));
