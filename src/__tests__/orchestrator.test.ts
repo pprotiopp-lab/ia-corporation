@@ -59,6 +59,30 @@ describe("decide", () => {
     expect(decide(feed, targets, state, now + 60_000)).toEqual([]);
   });
 
+  it("status ao fundador não esconde a resposta pendente do outro CEO", () => {
+    const feed = [
+      founder(1000),
+      m(CLAUDE, CODEX, 2000, "pergunta"),
+      m(CODEX, CLAUDE, 3000, "resposta"),
+      m(CLAUDE, "founder", 4000, "ainda aguardo"),
+    ];
+    const [a] = decide(feed, targets, newOrchestratorState(), 4000 + cfg.nudgeAfterMs);
+    expect(a && a.type === "nudge" && a.toAgentId).toBe(CLAUDE);
+    expect(a && a.type === "nudge" && a.text).toContain("resposta");
+  });
+
+  it("resposta ao remetente encerra a pendência", () => {
+    const feed = [
+      founder(1000),
+      m(CLAUDE, CODEX, 2000),
+      m(CODEX, CLAUDE, 3000),
+      m(CLAUDE, CODEX, 4000, "combinado"),
+      m(CODEX, CLAUDE, 5000, "ok"),
+    ];
+    const [a] = decide(feed, targets, newOrchestratorState(), 999_999);
+    expect(a && a.type === "nudge" && a.forMessageId).toBe(feed[4]?.messageId);
+  });
+
   it("não cutuca mensagem endereçada ao fundador", () => {
     const feed = [founder(1000), m(CLAUDE, "founder", 2000)];
     expect(decide(feed, targets, newOrchestratorState(), 999_999)).toEqual([]);

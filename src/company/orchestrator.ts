@@ -12,7 +12,7 @@
 //   - Pausa manual: arquivo `company-pause` (oab company pause / resume).
 //
 // A decisão é uma função pura (testável); o envio fica no executor.
-import { type CommentTarget, FOUNDER_ID, type FeedItem, type Speaker } from "./chat-feed.js";
+import type { CommentTarget, FeedItem, Speaker } from "./chat-feed.js";
 
 export interface OrchestratorConfig {
   /** Teto de mensagens escritas pelos CEOs depois do último comentário do fundador. */
@@ -102,13 +102,26 @@ export function decide(
     ];
   }
 
-  if (!lastOfRound) return [];
-  if (!lastOfRound.toAgentId || lastOfRound.toAgentId === FOUNDER_ID) return [];
-  if (state.nudgedMessageIds.has(lastOfRound.messageId)) return [];
-  if (now - lastOfRound.createdAt < cfg.nudgeAfterMs) return [];
-
-  const target = targets.find((t) => t.agentId === lastOfRound.toAgentId);
-  if (!target || target.speaker === lastOfRound.speaker) return [];
+  // Pendente = a última mensagem de um CEO para o OUTRO CEO que o destinatário
+  // ainda não respondeu ao remetente. Uma mensagem do destinatário ao fundador
+  // (status) não conta como resposta e não esconde a pendência.
+  const speakerOfAgent = (id: string | undefined) => targets.find((t) => t.agentId === id)?.speaker;
+  let pending: FeedItem | undefined;
+  for (let i = round.length - 1; i >= 0; i--) {
+    const msg = round[i] as FeedItem;
+    const toSpeaker = speakerOfAgent(msg.toAgentId);
+    if (!toSpeaker || toSpeaker === msg.speaker) continue;
+    const answered = round
+      .slice(i + 1)
+      .some((later) => later.speaker === toSpeaker && speakerOfAgent(later.toAgentId) === msg.speaker);
+    if (!answered) pending = msg;
+    break;
+  }
+  if (!pending) return [];
+  if (state.nudgedMessageIds.has(pending.messageId)) return [];
+  if (now - pending.createdAt < cfg.nudgeAfterMs) return [];
+  const target = targets.find((t) => t.agentId === pending.toAgentId);
+  if (!target) return [];
 
   const recent = state.nudgeTimes.filter((t) => now - t < 3_600_000);
   if (recent.length >= cfg.maxNudgesPerHour) return [];
@@ -118,11 +131,11 @@ export function decide(
       type: "nudge",
       toAgentId: target.agentId,
       identity: target.identity || "global",
-      conversationId: lastOfRound.conversationId,
-      replyTo: lastOfRound.messageId,
-      forMessageId: lastOfRound.messageId,
+      conversationId: pending.conversationId,
+      replyTo: pending.messageId,
+      forMessageId: pending.messageId,
       text: clean(
-        `Orquestrador: ${label(lastOfRound.speaker)} escreveu para voce e aguarda resposta: ${lastOfRound.content}`,
+        `Orquestrador: ${label(pending.speaker)} escreveu para voce e aguarda resposta: ${pending.content}`,
       ),
     },
   ];
