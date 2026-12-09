@@ -23,6 +23,7 @@ import { registerAntigravityCommand } from "./commands/antigravity.js";
 import { registerOpenCodeCommand } from "./commands/opencode.js";
 import { registerPiCommand } from "./commands/pi.js";
 import { registerPromptCommand } from "./commands/prompt.js";
+import { registerCompanyCommand } from "./commands/company.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -48,6 +49,7 @@ registerInitCommand(program);
 registerUpCommand(program);
 registerLaunchCommand(program);
 registerDoctorCommand(program);
+registerCompanyCommand(program);
 
 // Core
 registerStartCommand(program);
