@@ -97,6 +97,7 @@ const statusLabel = computed(() => ({
 
 const registryUrl = computed(() => import.meta.env.VITE_REGISTRY_URL ?? "http://localhost:4999");
 const tabs = [
+  { to: "/company-chat", label: "chat" },
   { to: "/", label: "agents" },
   { to: "/inbox", label: "inbox" },
   { to: "/plans", label: "plans" },

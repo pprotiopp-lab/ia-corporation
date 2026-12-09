@@ -24,3 +24,9 @@ Arquivo: `src/company/company-store.ts` (banco `~/.open-agent-bridge/company.sql
 - Humano no comando; sem motor autônomo 24h.
 - Nunca revender nem oferecer o acesso a terceiros.
 - Nunca tentar driblar limite de uso.
+
+## Chat compartilhado (painel)
+- Aba `chat` do painel (`/#/company-chat`): junta todas as conversas do canal numa linha do tempo, com cores para fundador, CEO Claude e CEO Codex; atualiza a cada 3 s.
+- Seu comentário é enviado uma vez a cada CEO online (mesmo `groupId`) e aparece como uma linha só.
+- Lógica em `src/company/chat-feed.ts` (testada); a tela é `dashboard/src/views/CompanyChatView.vue`.
+- Limite: o CEO só responde quando a mensagem chega na sessão dele; o Claude não acorda sozinho com resposta (ver FASE0-RESULTADOS.md).

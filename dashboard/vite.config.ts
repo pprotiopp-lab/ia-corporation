@@ -15,6 +15,7 @@ export default defineConfig(({ command }) => ({
       "/src": resolve(__dirname, "src"),
       src: resolve(__dirname, "src"),
       "@": resolve(__dirname, "src"),
+      "@company": resolve(__dirname, "../src/company"),
     },
   },
   server: {
