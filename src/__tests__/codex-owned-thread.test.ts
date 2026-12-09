@@ -217,3 +217,25 @@ describe("CodexAppServerClient — which agentMessage is the answer", () => {
     expect(answers).toEqual([]);
   });
 });
+
+describe("CodexAppServerClient — briefing de papel", () => {
+  it("envia developerInstructions no thread/start quando configurado", async () => {
+    const client = new CodexAppServerClient({
+      cwd: "/tmp/proj",
+      developerInstructions: "You are ceo-codex.",
+    }) as unknown as Internals;
+    const calls: Array<{ method: string; params: unknown }> = [];
+    (client as { sendRequest: unknown }).sendRequest = async (method: string, params: unknown) => {
+      calls.push({ method, params });
+      return { thread: { id: "own-2" } };
+    };
+    await client.startOwnThread();
+    expect(calls[0]?.params).toMatchObject({ developerInstructions: "You are ceo-codex." });
+  });
+
+  it("não envia o campo quando não há papel", async () => {
+    const client = clientWithStub(() => ({ thread: { id: "own-3" } }));
+    await client.startOwnThread();
+    expect(client.calls[0]?.params).not.toHaveProperty("developerInstructions");
+  });
+});

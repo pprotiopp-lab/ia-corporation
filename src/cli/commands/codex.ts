@@ -2,6 +2,8 @@ import { killCodex, spawnCodex } from "../../client/spawn-codex.js";
 import { parseIdentity } from "../../security/identity.js";
 import { buildRemoteArgs, buildRemoteHint, codexTuiEnv } from "../../security/codex-auth.js";
 import { createWriteStream } from "node:fs";
+import { CompanyStore } from "../../company/company-store.js";
+import { buildBriefing } from "../../company/briefing.js";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createServer } from "node:net";
@@ -53,10 +55,40 @@ export function registerCodexCommand(program: Command): void {
     .option("--app-server-port <number>", "Starting port for the codex app-server (auto-increments if busy)", "4500")
     .option("--registry-url <url>", "Registry URL", "http://localhost:4999")
     .option("--identity <id>", "Channel namespace — only sessions sharing it see each other (default: global)", parseIdentity)
+    .option("--role <slug>", "Papel na IA Corporation (ex.: ceo-codex): abre a sessão da empresa e injeta o briefing")
     .addOption(effortOption())
     .action(async (options) => {
       const projectPath = options.project ?? process.cwd();
       const registryUrl: string = options.registryUrl;
+
+      // Papel da empresa: valida o agente, abre a sessão (respeita o limite) e monta o briefing.
+      let companySession: { store: CompanyStore; sessionId: string } | undefined;
+      let briefing: string | undefined;
+      if (options.role) {
+        const store = new CompanyStore();
+        try {
+          const agent = store.getAgent(options.role);
+          if (!agent) throw new Error(`agente desconhecido: ${options.role} (rode: oab company init)`);
+          if (agent.engine !== "codex") throw new Error(`${agent.slug} usa o motor ${agent.engine}, não codex`);
+          const info = store.openSession(agent.slug);
+          companySession = { store, sessionId: info.sessionId };
+          const company = store.getCompany();
+          const peers = store.listAgents().filter((a) => a.kind === "ceo" && a.id !== agent.id);
+          briefing = buildBriefing(agent, company.name, company.founder, peers);
+          console.log(`${chalk.green("✓")} Papel: ${agent.slug} (${agent.badge}), sessão aberta`);
+        } catch (err) {
+          store.close();
+          console.error(`${chalk.red("✗")} ${err instanceof Error ? err.message : String(err)}`);
+          console.error(chalk.dim("  Se travou por sessão antiga: oab company reset-sessions"));
+          process.exit(1);
+        }
+      }
+      const closeCompanySession = () => {
+        if (!companySession) return;
+        companySession.store.closeSession(companySession.sessionId);
+        companySession.store.close();
+        companySession = undefined;
+      };
       const requestedPort = Number(options.appServerPort);
       const appServerPort = await findAvailablePort(requestedPort);
       if (appServerPort !== requestedPort) {
@@ -75,13 +107,13 @@ export function registerCodexCommand(program: Command): void {
       const registryClient = new RegistryClient(registryUrl);
       try {
         await registryClient.health();
-        console.log(chalk.green("✓") + " Registry already running at " + registryUrl);
+        console.log(`${chalk.green("✓")} Registry already running at ${registryUrl}`);
       } catch {
-        console.log(chalk.yellow("→") + " Registry not found — starting embedded registry…");
+        console.log(`${chalk.yellow("→")} Registry not found — starting embedded registry…`);
         const registryPort = Number(new URL(registryUrl).port) || 4999;
         embeddedRegistry = new RegistryServer(registryPort);
         await embeddedRegistry.start();
-        console.log(chalk.green("✓") + " Embedded registry started on :" + registryPort);
+        console.log(`${chalk.green("✓")} Embedded registry started on :${registryPort}`);
       }
 
       // 1b. Give the MCP client inside Codex the same identity as the bridge.
@@ -93,7 +125,7 @@ export function registerCodexCommand(program: Command): void {
         const { path, written } = writeCodexProjectConfig(projectPath, entry);
         console.log(
           written
-            ? chalk.green("✓") + ` Identity ${options.identity} declared for Codex in ${path}`
+            ? `${chalk.green("✓")} Identity ${options.identity} declared for Codex in ${path}`
             : chalk.dim(`  Codex MCP already declared in ${path} — leaving it as is`),
         );
       }
@@ -105,6 +137,7 @@ export function registerCodexCommand(program: Command): void {
         appServerPort,
         identity: options.identity,
         effort: options.effort,
+        developerInstructions: briefing,
       });
 
       try {
@@ -115,7 +148,7 @@ export function registerCodexCommand(program: Command): void {
         process.exit(1);
       }
 
-      console.log(chalk.green("✓") + " Bridge ready. Launching Codex TUI…\n");
+      console.log(`${chalk.green("✓")} Bridge ready. Launching Codex TUI…\n`);
 
       // 3. Redirect bridge/registry stderr to a log file so it doesn't pollute the TUI
       const logFile = join(tmpdir(), `open-agent-bridge-codex-${process.pid}.log`);
@@ -136,7 +169,7 @@ export function registerCodexCommand(program: Command): void {
       const tuiEnv: NodeJS.ProcessEnv = codexTuiEnv({ ...process.env, AGENT_BRIDGE_PROJECT: projectPath });
       if (options.identity) tuiEnv.AGENT_BRIDGE_IDENTITY = options.identity;
 
-      const tui = spawnCodex(buildRemoteArgs(appServerWsUrl), {
+      const tui = spawnCodex(buildRemoteArgs(appServerWsUrl, briefing), {
         stdio: "inherit",
         cwd: projectPath,
         env: tuiEnv,
@@ -145,6 +178,7 @@ export function registerCodexCommand(program: Command): void {
       const cleanup = async () => {
         process.stderr.write = originalStderrWrite;
         killCodex(tui);
+        closeCompanySession();
         await bridge.stop();
         if (embeddedRegistry) await embeddedRegistry.stop();
         logStream.end();
@@ -152,6 +186,7 @@ export function registerCodexCommand(program: Command): void {
 
       tui.on("exit", (code) => {
         process.stderr.write = originalStderrWrite;
+        closeCompanySession();
         void bridge.stop()
           .then(() => embeddedRegistry?.stop())
           .then(() => { logStream.end(); process.exit(code ?? 0); });
@@ -204,7 +239,7 @@ export function registerCodexCommand(program: Command): void {
         process.exit(1);
       }
 
-      console.log(chalk.green("✓") + " Bridge running. Start Codex with:");
+      console.log(`${chalk.green("✓")} Bridge running. Start Codex with:`);
       console.log(chalk.cyan(`  ${buildRemoteHint(appServerPort)}\n`));
 
       const shutdown = async () => {
@@ -253,7 +288,7 @@ export function registerCodexCommand(program: Command): void {
         tmuxCurrentCommand: binding.currentCommand,
       });
 
-      console.log(chalk.green("✓") + " Codex tmux binding updated");
+      console.log(`${chalk.green("✓")} Codex tmux binding updated`);
       console.log(`  Client: ${clientAgentId}`);
       console.log(`  Pane: ${binding.pane}`);
       if (binding.sessionName) console.log(`  Session: ${binding.sessionName}`);
@@ -289,7 +324,7 @@ export function registerCodexCommand(program: Command): void {
         return;
       }
 
-      console.log(chalk.green("✓") + " Codex tmux sidecar running");
+      console.log(`${chalk.green("✓")} Codex tmux sidecar running`);
       console.log(`  Project: ${options.project}`);
       console.log(`  Client: ${options.clientId ?? "(auto)"}`);
       console.log(`  Pane: ${options.tmuxPane ?? "(marker/auto)"}`);

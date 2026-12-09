@@ -48,6 +48,8 @@ export interface CodexAppServerClientOptions {
    *  thread, and `ultra` is what turns on proactive sub-agent delegation.
    *  null = the model's configured default. */
   effort?: string | null;
+  /** Instruções de papel (IA Corporation) enviadas no thread/start do thread da ponte. */
+  developerInstructions?: string | null;
 }
 
 /** Identifies this client to Codex in `thread/start`. */
@@ -67,6 +69,7 @@ export class CodexAppServerClient extends EventEmitter<CodexAppServerClientEvent
   private readonly sandbox: "read-only" | "workspace-write";
   private readonly model: string | null;
   private readonly effort: string | null;
+  private readonly developerInstructions: string | null;
 
   private ws: WebSocket | null = null;
   private _initialized = false;
@@ -106,6 +109,7 @@ export class CodexAppServerClient extends EventEmitter<CodexAppServerClientEvent
     this.sandbox = options.sandbox ?? "read-only";
     this.model = options.model ?? null;
     this.effort = options.effort ?? null;
+    this.developerInstructions = options.developerInstructions ?? null;
   }
 
   // ── Public API ──────────────────────────────────────────────────────────────
@@ -166,6 +170,7 @@ export class CodexAppServerClient extends EventEmitter<CodexAppServerClientEvent
         sandbox: this.sandbox,
         serviceName: SERVICE_NAME,
         ephemeral: true,
+        ...(this.developerInstructions ? { developerInstructions: this.developerInstructions } : {}),
       })) as { thread?: { id?: string }; threadId?: string } | undefined;
 
       const threadId = result?.thread?.id ?? result?.threadId ?? null;
@@ -383,16 +388,16 @@ export class CodexAppServerClient extends EventEmitter<CodexAppServerClientEvent
     }
 
     const obj = value as Record<string, unknown>;
-    const type = typeof obj["type"] === "string" ? obj["type"].toLowerCase() : "";
-    const role = typeof obj["role"] === "string" ? obj["role"].toLowerCase() : "";
+    const type = typeof obj.type === "string" ? obj.type.toLowerCase() : "";
+    const role = typeof obj.role === "string" ? obj.role.toLowerCase() : "";
     const looksLikeAssistant =
       type.includes("agent") ||
       type.includes("assistant") ||
       role === "assistant" ||
       type === "output_text";
 
-    if (looksLikeAssistant && typeof obj["text"] === "string") {
-      return obj["text"];
+    if (looksLikeAssistant && typeof obj.text === "string") {
+      return obj.text;
     }
 
     let text = "";
@@ -430,7 +435,7 @@ export class CodexAppServerClient extends EventEmitter<CodexAppServerClientEvent
 
     // Log all notifications for debugging (first 300 chars)
     const raw = JSON.stringify(msg);
-    console.error(`[CodexClient] notif: ${raw.length > 300 ? raw.slice(0, 300) + "…" : raw}`);
+    console.error(`[CodexClient] notif: ${raw.length > 300 ? `${raw.slice(0, 300)}…` : raw}`);
 
     switch (method) {
       case "thread/started": {

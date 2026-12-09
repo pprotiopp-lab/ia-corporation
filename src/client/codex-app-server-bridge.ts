@@ -22,6 +22,8 @@ export interface CodexAppServerBridgeOptions {
   appServerPort?: number;
   /** Reasoning effort for channel turns; `ultra` = proactive sub-agent delegation. */
   effort?: string;
+  /** Briefing de papel da empresa, enviado no thread/start do thread da ponte. */
+  developerInstructions?: string;
 }
 
 interface QueuedMessage {
@@ -93,7 +95,7 @@ export class CodexAppServerBridge extends EventEmitter {
     super();
     this.registryUrl = options.registryUrl ?? "http://localhost:4999";
     this.projectPath = options.projectPath ?? process.cwd();
-    this.identity = options.identity ?? process.env["AGENT_BRIDGE_IDENTITY"] ?? "global";
+    this.identity = options.identity ?? process.env.AGENT_BRIDGE_IDENTITY ?? "global";
     this.appServerPort = options.appServerPort ?? 4500;
 
     this.client = new CodexAppServerClient({
@@ -103,6 +105,7 @@ export class CodexAppServerBridge extends EventEmitter {
       // permissions explicitly instead of inheriting whatever the TUI negotiated.
       sandbox: "read-only",
       effort: options.effort ?? null,
+      developerInstructions: options.developerInstructions ?? null,
     });
 
     this.channelTransport = new ChannelTransport({ registryUrl: this.registryUrl });
@@ -353,7 +356,7 @@ export class CodexAppServerBridge extends EventEmitter {
   }
 
   private async waitForAppServer(wsUrl: string, maxWaitMs = 15_000): Promise<void> {
-    const healthUrl = wsUrl.replace("ws://", "http://") + "/readyz";
+    const healthUrl = `${wsUrl.replace("ws://", "http://")}/readyz`;
     const deadline = Date.now() + maxWaitMs;
 
     while (Date.now() < deadline) {

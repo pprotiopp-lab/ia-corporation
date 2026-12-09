@@ -6,6 +6,7 @@ import {
   CODEX_WS_TOKEN_ENV,
   CODEX_WS_TOKEN_FILE_ENV,
   buildAppServerArgs,
+  buildDeveloperInstructionsArgs,
   buildRemoteArgs,
   buildRemoteHint,
   codexAuthHeaders,
@@ -68,5 +69,23 @@ describe("codex app-server authentication", () => {
     const token = resolveCodexWsToken();
     expect(buildRemoteHint(4500)).not.toContain(token);
     expect(buildRemoteHint(4500)).toContain("--remote-auth-token-env");
+  });
+});
+
+describe("developer instructions (papel)", () => {
+  it("monta o override -c com string literal TOML", () => {
+    expect(buildDeveloperInstructionsArgs("You are ceo-codex.")).toEqual([
+      "-c",
+      "developer_instructions='You are ceo-codex.'",
+    ]);
+  });
+  it("buildRemoteArgs só acrescenta o override quando há briefing", () => {
+    expect(buildRemoteArgs("ws://127.0.0.1:4500")).not.toContain("-c");
+    expect(buildRemoteArgs("ws://127.0.0.1:4500", "oi")).toContain("developer_instructions='oi'");
+  });
+  it("recusa aspas simples, quebra de linha e barra invertida", () => {
+    for (const bad of ["it's", "a\nb", "a\\b"]) {
+      expect(() => buildDeveloperInstructionsArgs(bad)).toThrow(/unsafe/);
+    }
   });
 });

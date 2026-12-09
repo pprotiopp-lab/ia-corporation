@@ -59,8 +59,20 @@ export function buildAppServerArgs(listenUrl: string): string[] {
 
 /** Arguments for the Codex TUI so it sends the token. The token itself travels
  *  in the environment (see {@link codexTuiEnv}), never on the command line. */
-export function buildRemoteArgs(wsUrl: string): string[] {
-  return ["--remote", wsUrl, "--remote-auth-token-env", CODEX_WS_TOKEN_ENV];
+export function buildRemoteArgs(wsUrl: string, developerInstructions?: string): string[] {
+  const args = ["--remote", wsUrl, "--remote-auth-token-env", CODEX_WS_TOKEN_ENV];
+  if (developerInstructions) args.push(...buildDeveloperInstructionsArgs(developerInstructions));
+  return args;
+}
+
+/**
+ * Override `-c developer_instructions='...'` (string literal TOML, sem escapes).
+ * Recusa texto com aspas simples, quebra de linha ou caracteres de controle:
+ * o valor passa por um shell no Windows.
+ */
+export function buildDeveloperInstructionsArgs(text: string): string[] {
+  if (/['\r\n\\\u0000-\u001f]/.test(text)) throw new Error("developer instructions contain unsafe characters");
+  return ["-c", `developer_instructions='${text}'`];
 }
 
 export function codexTuiEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
