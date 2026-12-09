@@ -114,6 +114,49 @@ export function writeCodexProjectConfig(
   return { path, written: true };
 }
 
+/**
+ * Garante que a declaração do MCP no TOML repasse as variáveis de ambiente
+ * indicadas (`env_vars`). O Codex não passa o próprio ambiente aos MCPs: só o
+ * que a declaração lista. Mexe apenas em `env_vars` dentro da seção do servidor.
+ */
+export function addEnvVarsToToml(toml: string, serverName: string, names: string[]): { toml: string; changed: boolean } {
+  const lines = toml.split("\n");
+  const header = `[mcp_servers.${serverName}]`;
+  const start = lines.findIndex((l) => l.trim() === header);
+  if (start < 0) return { toml, changed: false };
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i++) {
+    if ((lines[i] as string).trim().startsWith("[")) {
+      end = i;
+      break;
+    }
+  }
+  const idx = lines.slice(start + 1, end).findIndex((l) => l.trim().startsWith("env_vars"));
+  const list = names.map((n) => JSON.stringify(n));
+  if (idx >= 0) {
+    const at = start + 1 + idx;
+    const have = [...(lines[at] as string).matchAll(/"([^"]+)"/g)].map((m) => m[1] as string);
+    const missing = names.filter((n) => !have.includes(n));
+    if (missing.length === 0) return { toml, changed: false };
+    lines[at] = `env_vars = [${[...have, ...missing].map((n) => JSON.stringify(n)).join(", ")}]`;
+  } else {
+    lines.splice(start + 1, 0, `env_vars = [${list.join(", ")}]`);
+  }
+  return { toml: lines.join("\n"), changed: true };
+}
+
+export function ensureCodexForwardedEnv(
+  projectPath: string,
+  names: string[],
+  serverName = MCP_SERVER_NAME,
+): { path: string; changed: boolean } {
+  const path = resolve(projectPath, ".codex", "config.toml");
+  if (!existsSync(path)) return { path, changed: false };
+  const r = addEnvVarsToToml(readFileSync(path, "utf-8"), serverName, names);
+  if (r.changed) writeFileSync(path, r.toml, "utf-8");
+  return { path, changed: r.changed };
+}
+
 interface McpConfigFile {
   mcpServers?: Record<string, unknown>;
   [key: string]: unknown;

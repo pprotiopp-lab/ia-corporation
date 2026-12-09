@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { killCodex, spawnCodex } from "../../client/spawn-codex.js";
 import { parseIdentity } from "../../security/identity.js";
 import { buildRemoteArgs, buildRemoteHint, codexTuiEnv } from "../../security/codex-auth.js";
@@ -16,7 +17,7 @@ import { readCurrentCodexSession, writeCurrentCodexSession } from "../../client/
 import { CodexAppServerBridge } from "../../client/codex-app-server-bridge.js";
 import { RegistryServer } from "../../registry/server.js";
 import { RegistryClient } from "../../client/registry-client.js";
-import { buildMcpServerEntry, writeCodexProjectConfig } from "../lib/mcp-config.js";
+import { buildMcpServerEntry, ensureCodexForwardedEnv, writeCodexProjectConfig } from "../lib/mcp-config.js";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise((resolve) => {
@@ -132,6 +133,13 @@ export function registerCodexCommand(program: Command): void {
             ? `${chalk.green("✓")} Identity ${options.identity} declared for Codex in ${path}`
             : chalk.dim(`  Codex MCP already declared in ${path} — leaving it as is`),
         );
+      }
+
+      // 1c. Papel de CEO: o Codex só repassa ao MCP as variáveis listadas em env_vars.
+      if (options.role) {
+        const r = ensureCodexForwardedEnv(projectPath, [ENV_SESSION_ID, ENV_SESSION_TOKEN]);
+        if (r.changed) console.log(`${chalk.green("✓")} Credencial de CEO liberada para o MCP do Codex em ${r.path}`);
+        else if (!existsSync(r.path)) console.log(chalk.yellow(`  Aviso: sem ${r.path}; use --identity para criá-lo, senão o Codex não terá as ferramentas de admin.`));
       }
 
       // 2. Start the bridge (spawns app-server, bridge connects directly as second WS client)

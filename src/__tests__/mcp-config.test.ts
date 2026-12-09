@@ -160,3 +160,24 @@ describe("writeMcpConfig", () => {
     expect(cfg.$schema).toBe("x");
   });
 });
+
+describe("addEnvVarsToToml", () => {
+  const base = '[mcp_servers.open-agent-bridge]\ncommand = "x"\nargs = []\nenv = { A = "1" }\n';
+  it("insere env_vars na seção do servidor", async () => {
+    const { addEnvVarsToToml } = await import("../cli/lib/mcp-config.js");
+    const r = addEnvVarsToToml(base, "open-agent-bridge", ["OAB_A", "OAB_B"]);
+    expect(r.changed).toBe(true);
+    expect(r.toml).toContain('env_vars = ["OAB_A", "OAB_B"]');
+    expect(r.toml.indexOf("env_vars")).toBeGreaterThan(r.toml.indexOf("[mcp_servers.open-agent-bridge]"));
+  });
+  it("é idempotente e completa o que falta", async () => {
+    const { addEnvVarsToToml } = await import("../cli/lib/mcp-config.js");
+    const once = addEnvVarsToToml(base, "open-agent-bridge", ["OAB_A"]).toml;
+    expect(addEnvVarsToToml(once, "open-agent-bridge", ["OAB_A"]).changed).toBe(false);
+    expect(addEnvVarsToToml(once, "open-agent-bridge", ["OAB_A", "OAB_B"]).toml).toContain('["OAB_A", "OAB_B"]');
+  });
+  it("não mexe em outro servidor nem sem seção", async () => {
+    const { addEnvVarsToToml } = await import("../cli/lib/mcp-config.js");
+    expect(addEnvVarsToToml('[mcp_servers.outro]\ncommand = "y"\n', "open-agent-bridge", ["X"]).changed).toBe(false);
+  });
+});
