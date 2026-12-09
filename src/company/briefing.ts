@@ -24,3 +24,12 @@ export function buildBriefing(agent: Agent, companyName: string, founder: string
   if (FORBIDDEN.test(text)) throw new Error("briefing contains characters unsafe for the shell");
   return text;
 }
+
+/**
+ * Configuração enxuta de MCP para agentes da empresa: só o MCP do projeto
+ * (open-agent-bridge). Os MCPs pessoais do fundador (Unity, Blender...) somavam
+ * ~50% do uso do Claude Code em cada requisição.
+ */
+export function buildLeanMcpArgs(mcpConfigPath: string): string[] {
+  return ["--strict-mcp-config", "--mcp-config", mcpConfigPath];
+}

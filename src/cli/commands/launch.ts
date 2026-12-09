@@ -15,7 +15,7 @@ import chalk from "chalk";
 import { ensureRegistry, DEFAULT_REGISTRY_PORT } from "../lib/runtime.js";
 import { buildMcpServerEntry, writeMcpConfig, defaultMcpMode } from "../lib/mcp-config.js";
 import { CompanyStore } from "../../company/company-store.js";
-import { buildBriefing } from "../../company/briefing.js";
+import { buildBriefing, buildLeanMcpArgs } from "../../company/briefing.js";
 import { claudeSupportsInboxSocket } from "../../client/claude-inbox-socket.js";
 
 export function registerLaunchCommand(program: Command): void {
@@ -24,6 +24,7 @@ export function registerLaunchCommand(program: Command): void {
     .description("Launch Claude Code wired to open-agent-bridge (registry + .mcp.json + native push)")
     .option("--identity <id>", "Channel namespace — only sessions sharing it see each other (default: global)", parseIdentity)
     .option("--role <slug>", "Papel na IA Corporation (ex.: ceo-claude): abre a sessão da empresa e injeta o briefing")
+    .option("--keep-user-mcps", "Com --role: mantém os MCPs pessoais (por padrão só o open-agent-bridge)")
     .option("--project <path>", "Project path (default: cwd)")
     .option("-p, --port <number>", "Registry port", String(DEFAULT_REGISTRY_PORT))
     .option(
@@ -76,6 +77,10 @@ export function registerLaunchCommand(program: Command): void {
           const company = store.getCompany();
           const peers = store.listAgents().filter((a) => a.kind === "ceo" && a.id !== agent.id);
           roleArgs = ["--append-system-prompt", buildBriefing(agent, company.name, company.founder, peers)];
+          if (!options.keepUserMcps) {
+            roleArgs.push(...buildLeanMcpArgs(mcpPath));
+            console.log(`${chalk.green("✓")} Config enxuta: só o open-agent-bridge (use --keep-user-mcps para manter os seus MCPs)`);
+          }
           console.log(`${chalk.green("✓")} Papel: ${agent.slug} (${agent.badge}), sessão aberta`);
         } catch (err) {
           store.close();

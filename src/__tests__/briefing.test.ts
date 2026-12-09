@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBriefing } from "../company/briefing.js";
+import { buildBriefing, buildLeanMcpArgs } from "../company/briefing.js";
 import { CompanyStore } from "../company/company-store.js";
 
 describe("buildBriefing", () => {
@@ -32,5 +32,15 @@ describe("buildBriefing", () => {
     const t = buildBriefing(store.getAgent("dev-1")!, "IA Corporation", "Thiago", []);
     expect(t).toContain("programador");
     expect(t).toContain("CEOs assign");
+  });
+});
+
+describe("buildLeanMcpArgs", () => {
+  it("restringe o Claude Code ao .mcp.json do projeto", () => {
+    expect(buildLeanMcpArgs("C:\\Dev\\teste-oab\\.mcp.json")).toEqual([
+      "--strict-mcp-config",
+      "--mcp-config",
+      "C:\\Dev\\teste-oab\\.mcp.json",
+    ]);
   });
 });
