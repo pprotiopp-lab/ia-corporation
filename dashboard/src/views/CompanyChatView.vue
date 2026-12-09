@@ -127,7 +127,7 @@ async function send() {
   sending.value = true;
   try {
     const copies = founderComment(draft.value, ceoTargets.value, crypto.randomUUID());
-    for (const c of copies) await createChannelMessage({ ...c, requiresAck: false, expectsResponse: false });
+    for (const c of copies) await createChannelMessage({ ...c, requiresAck: false, expectsResponse: true });
     draft.value = "";
     await load();
   } catch (e) {

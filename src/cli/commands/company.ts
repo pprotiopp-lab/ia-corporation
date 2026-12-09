@@ -82,4 +82,16 @@ export function registerCompanyCommand(program: Command): void {
         fail(e);
       }
     });
+
+  company
+    .command("reset-sessions")
+    .description("Encerra sessões abertas (use depois de um travamento ou reinício)")
+    .action(() => {
+      try {
+        const n = withStore((s) => s.recoverAfterRestart());
+        console.log(chalk.green(`${n} sessão(ões) encerrada(s).`));
+      } catch (e) {
+        fail(e);
+      }
+    });
 }

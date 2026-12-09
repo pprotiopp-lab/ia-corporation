@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import { buildBriefing } from "../company/briefing.js";
+import { CompanyStore } from "../company/company-store.js";
+
+describe("buildBriefing", () => {
+  const store = new CompanyStore(":memory:");
+  store.initCompany({ name: "IA Corporation", founder: "Thiago" });
+  const claude = store.getAgent("ceo-claude")!;
+  const codex = store.getAgent("ceo-codex")!;
+
+  it("descreve o papel de CEO, o par e a autoridade do fundador", () => {
+    const t = buildBriefing(claude, "IA Corporation", "Thiago", [codex]);
+    expect(t).toContain("ceo-claude");
+    expect(t).toContain("ceo-codex");
+    expect(t).toContain("CEO-0001");
+    expect(t).toContain("final authority");
+    expect(t).toContain("Portuguese");
+  });
+
+  it("é uma linha ASCII sem caracteres especiais do shell", () => {
+    const t = buildBriefing(claude, "IA Corporation", "Thiago", [codex]);
+    expect(t).toMatch(/^[\x20-\x7e]+$/);
+    expect(t).not.toMatch(/[&|<>^%"'`\\]/);
+  });
+
+  it("recusa nome de empresa que injete caracteres de shell", () => {
+    expect(() => buildBriefing(claude, "Acme & Co", "Thiago", [])).toThrow(/unsafe/);
+  });
+
+  it("agente comum recebe a função e o aviso de que os CEOs dão o trabalho", () => {
+    store.hireAgent({ slug: "dev-1", name: "Dev", role: "programador", engine: "codex", hiredBy: "ceo-claude" });
+    const t = buildBriefing(store.getAgent("dev-1")!, "IA Corporation", "Thiago", []);
+    expect(t).toContain("programador");
+    expect(t).toContain("CEOs assign");
+  });
+});

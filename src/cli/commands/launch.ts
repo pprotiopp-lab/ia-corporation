@@ -14,6 +14,8 @@ import type { Command } from "commander";
 import chalk from "chalk";
 import { ensureRegistry, DEFAULT_REGISTRY_PORT } from "../lib/runtime.js";
 import { buildMcpServerEntry, writeMcpConfig, defaultMcpMode } from "../lib/mcp-config.js";
+import { CompanyStore } from "../../company/company-store.js";
+import { buildBriefing } from "../../company/briefing.js";
 import { claudeSupportsInboxSocket } from "../../client/claude-inbox-socket.js";
 
 export function registerLaunchCommand(program: Command): void {
@@ -21,6 +23,7 @@ export function registerLaunchCommand(program: Command): void {
     .command("claude")
     .description("Launch Claude Code wired to open-agent-bridge (registry + .mcp.json + native push)")
     .option("--identity <id>", "Channel namespace — only sessions sharing it see each other (default: global)", parseIdentity)
+    .option("--role <slug>", "Papel na IA Corporation (ex.: ceo-claude): abre a sessão da empresa e injeta o briefing")
     .option("--project <path>", "Project path (default: cwd)")
     .option("-p, --port <number>", "Registry port", String(DEFAULT_REGISTRY_PORT))
     .option(
@@ -39,7 +42,7 @@ export function registerLaunchCommand(program: Command): void {
         const { started } = await ensureRegistry({ port, cwd: projectPath });
         console.log(chalk.green("✓") + (started ? ` Registry started on :${port}` : ` Registry already up on :${port}`));
       } catch (err) {
-        console.error(chalk.red("✗") + " Could not start registry: " + (err instanceof Error ? err.message : String(err)));
+        console.error(`${chalk.red("✗")} Could not start registry: ${err instanceof Error ? err.message : String(err)}`);
         process.exit(1);
       }
 
@@ -48,7 +51,7 @@ export function registerLaunchCommand(program: Command): void {
       if (!existsSync(mcpPath)) {
         const entry = buildMcpServerEntry({ projectPath, identity, mode: defaultMcpMode() });
         writeMcpConfig(mcpPath, entry);
-        console.log(chalk.green("✓") + " Wrote .mcp.json");
+        console.log(`${chalk.green("✓")} Wrote .mcp.json`);
       }
 
       // 3. Build env + passthrough args, then launch Claude.
@@ -59,7 +62,31 @@ export function registerLaunchCommand(program: Command): void {
       const legacyChannels =
         options.legacyChannels === true ||
         !claudeSupportsInboxSocket(spawnSync("claude", ["--version"], { encoding: "utf8", shell: process.platform === "win32" }).stdout);
+      // Papel da empresa: valida o agente, abre a sessão (respeita o limite) e injeta o briefing.
+      let companySession: { store: CompanyStore; sessionId: string } | undefined;
+      let roleArgs: string[] = [];
+      if (options.role) {
+        const store = new CompanyStore();
+        try {
+          const agent = store.getAgent(options.role);
+          if (!agent) throw new Error(`agente desconhecido: ${options.role} (rode: oab company init)`);
+          if (agent.engine !== "claude") throw new Error(`${agent.slug} usa o motor ${agent.engine}, não claude`);
+          const info = store.openSession(agent.slug);
+          companySession = { store, sessionId: info.sessionId };
+          const company = store.getCompany();
+          const peers = store.listAgents().filter((a) => a.kind === "ceo" && a.id !== agent.id);
+          roleArgs = ["--append-system-prompt", buildBriefing(agent, company.name, company.founder, peers)];
+          console.log(`${chalk.green("✓")} Papel: ${agent.slug} (${agent.badge}), sessão aberta`);
+        } catch (err) {
+          store.close();
+          console.error(`${chalk.red("✗")} ${err instanceof Error ? err.message : String(err)}`);
+          console.error(chalk.dim("  Se travou por sessão antiga: oab company reset-sessions"));
+          process.exit(1);
+        }
+      }
+
       const args = [
+        ...roleArgs,
         ...(legacyChannels ? ["--dangerously-load-development-channels", "server:open-agent-bridge"] : []),
         ...passthrough,
       ];
@@ -72,14 +99,20 @@ export function registerLaunchCommand(program: Command): void {
 
       child.on("error", (err: NodeJS.ErrnoException) => {
         if (err.code === "ENOENT") {
-          console.error(chalk.red("✗") + " `claude` was not found in PATH. Install Claude Code, then retry.");
+          console.error(`${chalk.red("✗")} \`claude\` was not found in PATH. Install Claude Code, then retry.`);
         } else {
-          console.error(chalk.red("✗") + " Failed to launch claude: " + err.message);
+          console.error(`${chalk.red("✗")} Failed to launch claude: ${err.message}`);
         }
         process.exit(1);
       });
 
       // The registry is a shared daemon — do NOT stop it when Claude exits.
-      child.on("exit", (code) => process.exit(code ?? 0));
+      child.on("exit", (code) => {
+        if (companySession) {
+          companySession.store.closeSession(companySession.sessionId);
+          companySession.store.close();
+        }
+        process.exit(code ?? 0);
+      });
     });
 }

@@ -195,6 +195,14 @@ export class CompanyStore {
     this.audit("system", "ceo.created", { slug, engine });
   }
 
+  getCompany(): { name: string; founder: string } {
+    const r = this.db.prepare("SELECT name, founder FROM company WHERE id = 1").get() as
+      | { name: string; founder: string }
+      | undefined;
+    if (!r) throw new Error("company not initialised (run: oab company init)");
+    return r;
+  }
+
   maxActiveSessions(): number {
     const r = this.db.prepare("SELECT max_active_sessions AS m FROM company WHERE id = 1").get() as
       | { m: number }
