@@ -22,6 +22,10 @@ import { createDefaultRegistry, createClaudeRegistry } from "../skills/index.js"
 import type { BaseSkill } from "../skills/framework.js";
 import type { AgentMessage, ChannelMessage } from "../types/messages.js";
 import { ClaudeProcess } from "../skills/builtins/claude-process.js";
+import {
+  authFetch, authWsOptions, createGuard, resolveServerToken, selectWsProtocol, verifyWsRequest,
+} from "../security/auth.js";
+import { agentServerDisabledMessage, isAgentServerEnabled } from "../security/flags.js";
 
 const REGISTRY_URL = "http://localhost:4999";
 const HEARTBEAT_INTERVAL_MS = 30_000;
@@ -59,12 +63,18 @@ export class AgentServer {
   private readonly MAX_WS_RECONNECT = 5;
   private messageHandlers = new Set<(msg: AgentMessage) => void>();
   private processedTaskIds = new Set<string>();
+  private authToken = "";
 
   constructor(private readonly options: AgentServerOptions = {}) {
     this.agentId = randomUUID();
   }
 
   async start(): Promise<StartResult> {
+    // SECURITY: this server exposes skills to any caller that reaches its port.
+    if (!isAgentServerEnabled()) {
+      throw new Error(agentServerDisabledMessage());
+    }
+    this.authToken = resolveServerToken();
     const projectPath = resolve(this.options.projectPath ?? process.cwd());
     const projectInfo = await detectProjectType(projectPath);
     const skillRegistry = this.options.useClaudeCode
@@ -91,7 +101,7 @@ export class AgentServer {
     const registryUrl = this.options.registryUrl ?? REGISTRY_URL;
 
     const postTaskUpdate = (event: TaskUpdateEvent): void => {
-      fetch(`${registryUrl}/events`, {
+      authFetch(`${registryUrl}/events`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -128,14 +138,9 @@ export class AgentServer {
     const app = express();
     app.use(express.json());
 
-    // ── CORS for dashboard browser access ────────────────────────────────────
-    app.use((_req, res, next) => {
-      res.setHeader("Access-Control-Allow-Origin", "*");
-      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-      res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-      next();
-    });
-    app.options("/{*path}", (_req, res) => { res.sendStatus(204); });
+    // ── SECURITY: Host/Origin checks + bearer token on every route ───────────
+    // (replaces the upstream wildcard CORS, which let any web page call us)
+    app.use(createGuard({ token: this.authToken }));
 
     // ── A2A: Agent Card ──────────────────────────────────────────────────────
     // Spec 0.3.0 path is agent-card.json; agent.json kept as a legacy alias.
@@ -298,7 +303,16 @@ export class AgentServer {
       console.error(`[Agent] HTTP server error: ${err.message}`);
     });
 
-    const wss = new WebSocketServer({ server: this.httpServer, path: "/ws" });
+    const wss = new WebSocketServer({
+      server: this.httpServer,
+      path: "/ws",
+      handleProtocols: selectWsProtocol,
+      verifyClient: (info: { req: import("node:http").IncomingMessage }, done: (ok: boolean, code?: number, message?: string) => void) => {
+        const verdict = verifyWsRequest(info.req, this.authToken);
+        if (verdict.ok) done(true);
+        else done(false, verdict.code, verdict.message);
+      },
+    });
     wss.on("connection", (ws) => this.handleWsConnection(ws));
     wss.on("error", (err) => {
       console.error(`[Agent] WebSocket server error: ${err.message}`);
@@ -363,7 +377,7 @@ export class AgentServer {
   private connectToRegistry(registryUrl: string): void {
     const wsUrl = registryUrl.replace(/^http/, "ws") + "/ws";
     try {
-      const ws = new WebSocket(wsUrl);
+      const ws = new WebSocket(wsUrl, authWsOptions(wsUrl));
 
       ws.on("open", () => {
         console.error(`[Agent] WebSocket connected to registry at ${wsUrl}`);
@@ -582,7 +596,7 @@ export class AgentServer {
   ): Promise<void> {
     const registryUrl = this.options.registryUrl ?? REGISTRY_URL;
     try {
-      const res = await fetch(`${registryUrl}/agents`, {
+      const res = await authFetch(`${registryUrl}/agents`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -608,7 +622,7 @@ export class AgentServer {
   private async sendHeartbeat(status: "alive" | "shutting-down" = "alive"): Promise<void> {
     const registryUrl = this.options.registryUrl ?? REGISTRY_URL;
     try {
-      await fetch(`${registryUrl}/agents/${this.agentId}/heartbeat`, {
+      await authFetch(`${registryUrl}/agents/${this.agentId}/heartbeat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ agentId: this.agentId, timestamp: Date.now(), status }),
@@ -621,7 +635,7 @@ export class AgentServer {
   private async deregisterFromRegistry(): Promise<void> {
     const registryUrl = this.options.registryUrl ?? REGISTRY_URL;
     try {
-      await fetch(`${registryUrl}/agents/${this.agentId}`, { method: "DELETE" });
+      await authFetch(`${registryUrl}/agents/${this.agentId}`, { method: "DELETE" });
     } catch {
       // Ignore
     }

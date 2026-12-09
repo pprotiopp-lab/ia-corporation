@@ -4,6 +4,7 @@ import chalk from "chalk";
 import { AgentServer } from "../../agent/server.js";
 import { RegistryServer } from "../../registry/server.js";
 import { McpAgentBridge } from "../../mcp/adapter.js";
+import { agentServerDisabledMessage, isAgentServerEnabled } from "../../security/flags.js";
 
 export function registerStartCommand(program: Command): void {
   program
@@ -30,6 +31,11 @@ export function registerStartCommand(program: Command): void {
         const bridge = new McpAgentBridge({ registryUrl: options.registryUrl });
         await bridge.start("stdio");
         return;
+      }
+
+      if (!isAgentServerEnabled()) {
+        console.error(chalk.red("✗") + " " + agentServerDisabledMessage());
+        process.exit(1);
       }
 
       const agent = new AgentServer({

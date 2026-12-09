@@ -1,4 +1,5 @@
 // REST client for the registry API
+import { authFetch } from "@/lib/auth";
 const BASE = import.meta.env.VITE_REGISTRY_URL ?? "http://localhost:4999";
 
 import type { ChannelConversationListEntry, ChannelConversationSnapshot, ChannelMessagePayload, RegistryAgent } from "@/types";
@@ -13,13 +14,13 @@ export async function fetchAgents(filter?: {
   if (filter?.project) params.set("project", filter.project);
   if (filter?.healthy !== undefined) params.set("healthy", String(filter.healthy));
   const qs = params.toString();
-  const res = await fetch(`${BASE}/agents${qs ? `?${qs}` : ""}`);
+  const res = await authFetch(`${BASE}/agents${qs ? `?${qs}` : ""}`);
   if (!res.ok) throw new Error(`Registry error: ${res.status}`);
   return res.json() as Promise<RegistryAgent[]>;
 }
 
 export async function registerClient(entry: RegistryAgent): Promise<RegistryAgent> {
-  const res = await fetch(`${BASE}/agents`, {
+  const res = await authFetch(`${BASE}/agents`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(entry),
@@ -29,7 +30,7 @@ export async function registerClient(entry: RegistryAgent): Promise<RegistryAgen
 }
 
 export async function sendClientHeartbeat(agentId: string): Promise<void> {
-  const res = await fetch(`${BASE}/agents/${encodeURIComponent(agentId)}/heartbeat`, {
+  const res = await authFetch(`${BASE}/agents/${encodeURIComponent(agentId)}/heartbeat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ agentId, timestamp: Date.now(), status: "alive" }),
@@ -38,14 +39,14 @@ export async function sendClientHeartbeat(agentId: string): Promise<void> {
 }
 
 export async function deregisterClient(agentId: string): Promise<void> {
-  const res = await fetch(`${BASE}/agents/${encodeURIComponent(agentId)}`, {
+  const res = await authFetch(`${BASE}/agents/${encodeURIComponent(agentId)}`, {
     method: "DELETE",
   });
   if (!res.ok) throw new Error(`Client deregistration failed: ${res.status}`);
 }
 
 export async function fetchAgent(agentId: string): Promise<RegistryAgent> {
-  const res = await fetch(`${BASE}/agents/${encodeURIComponent(agentId)}`);
+  const res = await authFetch(`${BASE}/agents/${encodeURIComponent(agentId)}`);
   if (!res.ok) throw new Error(`Agent not found: ${agentId}`);
   return res.json() as Promise<RegistryAgent>;
 }
@@ -55,7 +56,7 @@ export async function fetchRegistryHealth(): Promise<{
   agents: number;
   timestamp: string;
 }> {
-  const res = await fetch(`${BASE}/health`);
+  const res = await authFetch(`${BASE}/health`);
   if (!res.ok) throw new Error(`Registry unhealthy: ${res.status}`);
   return res.json() as Promise<{ status: string; agents: number; timestamp: string }>;
 }
@@ -64,33 +65,33 @@ export async function fetchChannelConversations(filter?: { pending?: boolean }):
   const params = new URLSearchParams();
   if (filter?.pending !== undefined) params.set("pending", String(filter.pending));
   const qs = params.toString();
-  const res = await fetch(`${BASE}/channel/conversations${qs ? `?${qs}` : ""}`);
+  const res = await authFetch(`${BASE}/channel/conversations${qs ? `?${qs}` : ""}`);
   if (!res.ok) throw new Error(`Channel conversations error: ${res.status}`);
   return res.json() as Promise<ChannelConversationListEntry[]>;
 }
 
 export async function fetchChannelConversation(conversationId: string): Promise<ChannelConversationSnapshot> {
-  const res = await fetch(`${BASE}/channel/conversations/${encodeURIComponent(conversationId)}`);
+  const res = await authFetch(`${BASE}/channel/conversations/${encodeURIComponent(conversationId)}`);
   if (!res.ok) throw new Error(`Conversation not found: ${conversationId}`);
   return res.json() as Promise<ChannelConversationSnapshot>;
 }
 
 export async function suppressChannelConversation(conversationId: string): Promise<void> {
-  const res = await fetch(`${BASE}/channel/conversations/${encodeURIComponent(conversationId)}/suppress`, {
+  const res = await authFetch(`${BASE}/channel/conversations/${encodeURIComponent(conversationId)}/suppress`, {
     method: "POST",
   });
   if (!res.ok) throw new Error(`Conversation suppression failed: ${res.status}`);
 }
 
 export async function reviveChannelConversation(conversationId: string): Promise<void> {
-  const res = await fetch(`${BASE}/channel/conversations/${encodeURIComponent(conversationId)}/suppress`, {
+  const res = await authFetch(`${BASE}/channel/conversations/${encodeURIComponent(conversationId)}/suppress`, {
     method: "DELETE",
   });
   if (!res.ok) throw new Error(`Conversation revival failed: ${res.status}`);
 }
 
 export async function retryChannelMessage(conversationId: string, messageId: string): Promise<void> {
-  const res = await fetch(
+  const res = await authFetch(
     `${BASE}/channel/messages/${encodeURIComponent(conversationId)}/${encodeURIComponent(messageId)}/retry`,
     { method: "POST" },
   );
@@ -111,7 +112,7 @@ export async function createChannelMessage(input: {
   expectsResponse?: boolean;
   expiresAt?: number;
 }): Promise<ChannelMessagePayload> {
-  const res = await fetch(`${BASE}/channel/messages`, {
+  const res = await authFetch(`${BASE}/channel/messages`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

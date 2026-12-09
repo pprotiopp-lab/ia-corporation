@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { WebSocketServer, WebSocket } from "ws";
+import { authFetch, createGuard, resolveServerToken, selectWsProtocol, verifyWsRequest } from "../security/auth.js";
 import { AgentStore } from "./store.js";
 import { RegistryEventBus } from "./events.js";
 import { ChannelStore } from "./channel-store.js";
@@ -53,25 +54,29 @@ export class RegistryServer {
   private wsClients = new Set<WebSocket>();
   private agentWsMap = new Map<string, WebSocket>();
 
-  constructor(private readonly port = REGISTRY_PORT) {
+  private readonly authToken: string;
+
+  constructor(private readonly port = REGISTRY_PORT, authToken?: string) {
+    this.authToken = resolveServerToken(authToken);
     this.setupRoutes();
   }
 
   private setupRoutes(): void {
+    // SECURITY: Host + Origin checks and a bearer token on every route. This
+    // replaces the upstream wildcard CORS (`Access-Control-Allow-Origin: *`),
+    // which let any web page call the registry. Only the static dashboard
+    // files are public (they contain no secrets); the dashboard receives the
+    // token in the URL fragment, which the browser never sends to a server.
+    // Preflight (OPTIONS) is answered by the guard for allowed origins only.
+    this.app.use(
+      createGuard({
+        token: this.authToken,
+        isPublic: (req) =>
+          (req.method === "GET" || req.method === "HEAD") &&
+          (req.path === "/dashboard" || req.path.startsWith("/dashboard/")),
+      }),
+    );
     this.app.use(express.json());
-
-    // CORS headers for browser access
-    this.app.use((_req, res, next) => {
-      res.setHeader("Access-Control-Allow-Origin", "*");
-      res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
-      res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-      next();
-    });
-
-    // Handle preflight (Express 5 requires named wildcard)
-    this.app.options("/{*path}", (_req, res) => {
-      res.sendStatus(204);
-    });
 
     // Dashboard static files
     if (existsSync(dashboardDir)) {
@@ -151,14 +156,13 @@ export class RegistryServer {
       res.setHeader("Content-Type", "text/event-stream");
       res.setHeader("Cache-Control", "no-cache");
       res.setHeader("Connection", "keep-alive");
-      res.setHeader("Access-Control-Allow-Origin", "*");
       res.flushHeaders();
 
       let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
       req.on("close", () => { reader?.cancel(); });
 
       try {
-        const upstream = await fetch(`${entry.url}/ag-ui`, {
+        const upstream = await authFetch(`${entry.url}/ag-ui`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(req.body),
@@ -485,7 +489,16 @@ export class RegistryServer {
     this.httpServer = createServer(this.app);
 
     // WebSocket server on /ws path
-    const wss = new WebSocketServer({ server: this.httpServer, path: "/ws" });
+    const wss = new WebSocketServer({
+      server: this.httpServer,
+      path: "/ws",
+      handleProtocols: selectWsProtocol,
+      verifyClient: (info: { req: import("node:http").IncomingMessage }, done: (ok: boolean, code?: number, message?: string) => void) => {
+        const verdict = verifyWsRequest(info.req, this.authToken);
+        if (verdict.ok) done(true);
+        else done(false, verdict.code, verdict.message);
+      },
+    });
 
     // WebSocket keepalive: ping every 15s, terminate if no pong within 15s.
     // Worst-case zombie window is ~30s (one missed cycle + the next), versus

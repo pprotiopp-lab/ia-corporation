@@ -2,6 +2,7 @@ import type { DashboardClientProfile } from "@/lib/dashboard-client-profile";
 import { DefaultDashboardClientProfileResolver } from "@/lib/dashboard-client-profile-resolver";
 import { createChannelMessage, deregisterClient, registerClient, sendClientHeartbeat } from "@/lib/registry-client";
 import type { ChannelAckPayload, ChannelMessagePayload, RegistryAgent, WsMessage } from "@/types";
+import { authFetch, wsProtocols } from "@/lib/auth";
 
 const REGISTRY_WS = import.meta.env.VITE_REGISTRY_WS ?? "ws://localhost:4999/ws";
 const MAX_RECONNECT_DELAY = 30_000;
@@ -160,7 +161,7 @@ class DashboardChannelRuntime {
       this.ws = null;
     }
     this.emit("status", "connecting");
-    this.ws = new WebSocket(REGISTRY_WS);
+    this.ws = new WebSocket(REGISTRY_WS, wsProtocols());
 
     this.ws.onopen = () => {
       this.emit("status", "connected");
@@ -236,7 +237,7 @@ class DashboardChannelRuntime {
 
   private handleBeforeUnload = () => {
     if (!this.registered) return;
-    void fetch(`${import.meta.env.VITE_REGISTRY_URL ?? "http://localhost:4999"}/agents/${encodeURIComponent(this.clientId)}`, {
+    void authFetch(`${import.meta.env.VITE_REGISTRY_URL ?? "http://localhost:4999"}/agents/${encodeURIComponent(this.clientId)}`, {
       method: "DELETE",
       keepalive: true,
     }).catch(() => undefined);

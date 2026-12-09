@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { BaseSkill } from "../framework.js";
 import { RegistryClient } from "../../client/registry-client.js";
+import { authFetch } from "../../security/auth.js";
 import type { SkillContext } from "../../types/skills.js";
 
 const REGISTRY_URL = "http://localhost:4999";
@@ -92,7 +93,7 @@ export class NotifyClaudeSkill extends BaseSkill<Input, Output> {
     context.log("info", `Pushing notification to Claude client ${targetClient.agentId.slice(0, 8)}: ${input.content.slice(0, 80)}`);
 
     try {
-      const response = await fetch(`${REGISTRY_URL}/notify-claude`, {
+      const response = await authFetch(`${REGISTRY_URL}/notify-claude`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),

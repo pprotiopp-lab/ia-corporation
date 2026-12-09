@@ -18,6 +18,7 @@ import { ClaudeExecuteSkill } from "./builtins/claude-execute.js";
 import { NotifyClaudeSkill } from "./builtins/notify-claude.js";
 import { ShellExecuteSkill } from "./builtins/shell-execute.js";
 import { detectDynamicSkills } from "./builtins/dynamic-project-skills.js";
+import { areUnsafeSkillsEnabled } from "../security/flags.js";
 
 export function createDefaultRegistry(): SkillRegistry {
   const registry = new SkillRegistry();
@@ -26,15 +27,22 @@ export function createDefaultRegistry(): SkillRegistry {
   registry.register(new CodeQuerySkill());
   registry.register(new PromptExecuteSkill());
   registry.register(new NotifyClaudeSkill());
-  registry.register(new ShellExecuteSkill());
+  // SECURITY: runs arbitrary shell commands for any caller that reaches the
+  // agent server. Opt-in only (OAB_ENABLE_UNSAFE_SKILLS=1).
+  if (areUnsafeSkillsEnabled()) {
+    registry.register(new ShellExecuteSkill());
+  }
   return registry;
 }
 
 export function createClaudeRegistry(projectPath: string): SkillRegistry {
   const registry = createDefaultRegistry();
-  registry.register(new ClaudeExecuteSkill());
-  for (const skill of detectDynamicSkills(projectPath)) {
-    registry.register(skill);
+  // SECURITY: spawns Claude and project shell skills (tests, scripts, docker).
+  if (areUnsafeSkillsEnabled()) {
+    registry.register(new ClaudeExecuteSkill());
+    for (const skill of detectDynamicSkills(projectPath)) {
+      registry.register(skill);
+    }
   }
   return registry;
 }

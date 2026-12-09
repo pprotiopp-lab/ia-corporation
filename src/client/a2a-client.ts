@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { AgentCard, Task, TaskSendParams, TaskStatusUpdateEvent } from "../types/a2a.js";
 import type { JsonRpcRequest, JsonRpcResponse, JsonRpcSuccessResponse } from "../types/jsonrpc.js";
 import { isJsonRpcError } from "../types/jsonrpc.js";
+import { authFetch } from "../security/auth.js";
 
 export class A2AClient {
   constructor(
@@ -11,7 +12,7 @@ export class A2AClient {
   ) {}
 
   async getCard(): Promise<AgentCard> {
-    const res = await fetch(`${this.baseUrl}/.well-known/agent.json`);
+    const res = await authFetch(`${this.baseUrl}/.well-known/agent.json`);
     if (!res.ok) throw new Error(`Failed to fetch agent card: ${res.status}`);
     return res.json() as Promise<AgentCard>;
   }
@@ -51,7 +52,7 @@ export class A2AClient {
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     let res: Response;
     try {
-      res = await fetch(this.baseUrl, {
+      res = await authFetch(this.baseUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(request),
@@ -79,7 +80,7 @@ export class A2AClient {
       params,
     };
 
-    const res = await fetch(this.baseUrl, {
+    const res = await authFetch(this.baseUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -142,7 +143,7 @@ export class A2AClient {
       timestamp: Date.now(),
     };
 
-    const res = await fetch(`${registryUrl}/agents/${targetAgentId}/message`, {
+    const res = await authFetch(`${registryUrl}/agents/${targetAgentId}/message`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(agentMessage),
@@ -156,7 +157,7 @@ export class A2AClient {
   }
 
   async health(): Promise<{ ok: boolean; status?: string; agentId: string; projectName?: string; port?: number }> {
-    const res = await fetch(`${this.baseUrl}/health`);
+    const res = await authFetch(`${this.baseUrl}/health`);
     const data = await res.json() as { ok: boolean; status?: string; agentId: string; projectName?: string; port?: number };
     return { status: data.ok ? "alive" : "error", ...data };
   }
