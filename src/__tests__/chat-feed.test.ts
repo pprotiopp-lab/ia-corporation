@@ -65,3 +65,17 @@ describe("founderComment", () => {
     expect(() => founderComment("oi", [], "g")).toThrow(/no CEO/);
   });
 });
+
+describe("pickAudience", () => {
+  const ts = [
+    { agentId: "a", speaker: "claude" as const },
+    { agentId: "b", speaker: "codex" as const },
+    { agentId: "c", speaker: "codex" as const },
+  ];
+  it("filtra por CEO ou devolve todos", async () => {
+    const { pickAudience } = await import("../company/chat-feed.js");
+    expect(pickAudience(ts, "both")).toHaveLength(3);
+    expect(pickAudience(ts, "claude").map((t) => t.agentId)).toEqual(["a"]);
+    expect(pickAudience(ts, "codex").map((t) => t.agentId)).toEqual(["b", "c"]);
+  });
+});

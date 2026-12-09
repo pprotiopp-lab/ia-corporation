@@ -35,6 +35,19 @@
           </div>
         </div>
 
+        <div style="display: flex; gap: 6px; padding: 8px 12px 0; align-items: center">
+          <span class="panel-sublabel">Para:</span>
+          <button
+            v-for="a in audiences"
+            :key="a.id"
+            type="button"
+            class="btn-ghost"
+            :style="audience === a.id ? 'font-weight: 700; outline: 2px solid #d4a017' : ''"
+            @click="audience = a.id"
+          >
+            {{ a.text }}
+          </button>
+        </div>
         <form class="chat-compose" style="display: flex; gap: 8px; padding: 12px" @submit.prevent="send">
           <input
             v-model="draft"
@@ -70,12 +83,20 @@ import {
   type FeedMessage,
   type Speaker,
   founderComment,
+  pickAudience,
+  type Audience,
   mergeFeed,
   speakerOf,
 } from "@company/chat-feed";
 
 const feed = ref<FeedItem[]>([]);
-const ceoTargets = ref<CommentTarget[]>([]);
+const ceoTargets = ref<(CommentTarget & { speaker: Speaker })[]>([]);
+const audience = ref<Audience>("both");
+const audiences: { id: Audience; text: string }[] = [
+  { id: "both", text: "Os dois" },
+  { id: "claude", text: "Claude" },
+  { id: "codex", text: "Codex" },
+];
 const draft = ref("");
 const sending = ref(false);
 const error = ref("");
@@ -107,7 +128,11 @@ async function load() {
     ceoTargets.value = agents
       .filter((a) => a.entryType === "client" && a.healthy)
       .filter((a) => ["claude", "codex"].includes(speakerOf({ fromAgentId: a.agentId, fromAgentName: a.name })))
-      .map((a) => ({ agentId: a.agentId, identity: a.identity }));
+      .map((a) => ({
+        agentId: a.agentId,
+        identity: a.identity,
+        speaker: speakerOf({ fromAgentId: a.agentId, fromAgentName: a.name }),
+      }));
     const snaps = await Promise.all(convs.map((c) => fetchChannelConversation(c.conversationId)));
     const all = snaps.flatMap((s) => s.messages) as unknown as FeedMessage[];
     const wasAtEnd = !scroller.value || scroller.value.scrollHeight - scroller.value.scrollTop - scroller.value.clientHeight < 40;
@@ -126,7 +151,7 @@ async function send() {
   sendError.value = "";
   sending.value = true;
   try {
-    const copies = founderComment(draft.value, ceoTargets.value, crypto.randomUUID());
+    const copies = founderComment(draft.value, pickAudience(ceoTargets.value, audience.value), crypto.randomUUID());
     for (const c of copies) await createChannelMessage({ ...c, requiresAck: false, expectsResponse: true });
     draft.value = "";
     await load();

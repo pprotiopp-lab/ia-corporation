@@ -98,3 +98,10 @@ export function founderComment(
     createdAt: now,
   }));
 }
+
+export type Audience = "both" | "claude" | "codex";
+
+/** Escolhe a quem o comentário do fundador vai: um CEO só ou os dois. */
+export function pickAudience<T extends { speaker: Speaker }>(targets: T[], audience: Audience): T[] {
+  return audience === "both" ? targets : targets.filter((t) => t.speaker === audience);
+}
