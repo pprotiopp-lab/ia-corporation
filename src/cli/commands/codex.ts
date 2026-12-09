@@ -1,4 +1,4 @@
-import { spawnCodex } from "../../client/spawn-codex.js";
+import { killCodex, spawnCodex } from "../../client/spawn-codex.js";
 import { buildRemoteArgs, buildRemoteHint, codexTuiEnv } from "../../security/codex-auth.js";
 import { createWriteStream } from "node:fs";
 import { join } from "node:path";
@@ -143,7 +143,7 @@ export function registerCodexCommand(program: Command): void {
 
       const cleanup = async () => {
         process.stderr.write = originalStderrWrite;
-        tui.kill("SIGTERM");
+        killCodex(tui);
         await bridge.stop();
         if (embeddedRegistry) await embeddedRegistry.stop();
         logStream.end();

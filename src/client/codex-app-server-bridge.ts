@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import type { ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
 import { basename } from "node:path";
-import { spawnCodex } from "./spawn-codex.js";
+import { killCodex, spawnCodex } from "./spawn-codex.js";
 import { buildAppServerArgs, buildRemoteArgs, buildRemoteHint, codexAuthHeaders } from "../security/codex-auth.js";
 import { CodexAppServerClient, type InjectionContext } from "./codex-app-server-client.js";
 import { ChannelTransport } from "./channel-transport.js";
@@ -221,7 +221,7 @@ export class CodexAppServerBridge extends EventEmitter {
 
     this.client.disconnect();
     if (this.appServerProcess && !this.appServerProcess.killed) {
-      this.appServerProcess.kill("SIGTERM");
+      killCodex(this.appServerProcess);
     }
     if (this.clientAgentId) {
       try {

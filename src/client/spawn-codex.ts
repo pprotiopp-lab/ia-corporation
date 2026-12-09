@@ -1,4 +1,4 @@
-import { type ChildProcess, type SpawnOptions, spawn } from "node:child_process";
+import { type ChildProcess, type SpawnOptions, spawn, spawnSync } from "node:child_process";
 
 /** Quote one argument for cmd.exe when a shell is required (Windows). */
 export function quoteWinArg(arg: string): string {
@@ -21,4 +21,20 @@ export function spawnCodex(
     return spawn("codex", args.map(quoteWinArg), { ...options, shell: true });
   }
   return spawn("codex", args, options);
+}
+
+/**
+ * Stop a process started by {@link spawnCodex}. On Windows the child is a shell
+ * wrapping codex.cmd, and killing only the shell leaves the real codex process
+ * (and its listening port) running, so the whole tree is killed.
+ */
+export function killCodex(
+  child: ChildProcess,
+  platform: NodeJS.Platform = process.platform,
+): void {
+  if (platform === "win32" && child.pid !== undefined) {
+    spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+    return;
+  }
+  child.kill("SIGTERM");
 }
