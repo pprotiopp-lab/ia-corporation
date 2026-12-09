@@ -192,7 +192,12 @@ describe("registry server rejects unauthenticated and cross-origin access", () =
     else process.env.USERPROFILE = saved.profile;
     if (saved.token === undefined) delete process.env[AUTH_TOKEN_ENV];
     else process.env[AUTH_TOKEN_ENV] = saved.token;
-    rmSync(home, { recursive: true, force: true });
+    // Best-effort: on Windows an open SQLite file can make removal fail with EPERM.
+    try {
+      rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch {
+      /* temp dir is cleaned by the OS later */
+    }
   });
 
   const hostOk = () => `localhost:${port}`;
