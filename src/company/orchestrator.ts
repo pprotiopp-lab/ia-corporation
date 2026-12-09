@@ -83,14 +83,21 @@ export function decide(
   if (start < 0) return [];
   const founder = feed[start] as FeedItem;
   const roundId = typeof founder.meta?.groupId === "string" ? founder.meta.groupId : founder.messageId;
+  const speakerOfAgent = (id: string | undefined) => targets.find((t) => t.agentId === id)?.speaker;
   const round = feed.slice(start + 1).filter((m) => isCeo(m.speaker));
+  // O teto vale para a conversa de um CEO com o outro. Avisos ao fundador e
+  // respostas ao orquestrador não alimentam laço e não contam.
+  const ceoToCeo = round.filter((m) => {
+    const to = speakerOfAgent(m.toAgentId);
+    return to !== undefined && to !== m.speaker;
+  });
 
   if (state.haltedRounds.has(roundId)) return [];
 
   const lastOfRound = round[round.length - 1];
   const identity = (lastOfRound && targets.find((t) => t.agentId === lastOfRound.toAgentId)?.identity) || "global";
 
-  if (round.length >= cfg.maxCeoMessages) {
+  if (ceoToCeo.length >= cfg.maxCeoMessages) {
     return [
       {
         type: "halt",
@@ -105,7 +112,6 @@ export function decide(
   // Pendente = a última mensagem de um CEO para o OUTRO CEO que o destinatário
   // ainda não respondeu ao remetente. Uma mensagem do destinatário ao fundador
   // (status) não conta como resposta e não esconde a pendência.
-  const speakerOfAgent = (id: string | undefined) => targets.find((t) => t.agentId === id)?.speaker;
   let pending: FeedItem | undefined;
   for (let i = round.length - 1; i >= 0; i--) {
     const msg = round[i] as FeedItem;
@@ -135,7 +141,7 @@ export function decide(
       replyTo: pending.messageId,
       forMessageId: pending.messageId,
       text: clean(
-        `Orquestrador: ${label(pending.speaker)} escreveu para voce e aguarda resposta: ${pending.content}`,
+        `Orquestrador: ${label(pending.speaker)} escreveu para voce e aguarda resposta direta a ele (nao a mim): ${pending.content}`,
       ),
     },
   ];

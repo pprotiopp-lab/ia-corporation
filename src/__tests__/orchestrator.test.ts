@@ -104,6 +104,12 @@ describe("decide", () => {
     expect(decide(feed, targets, state, 9_999_999)).toEqual([]);
   });
 
+  it("avisos ao fundador e respostas ao orquestrador não contam para o teto", () => {
+    const feed = [founder(1000)];
+    for (let i = 0; i < cfg.maxCeoMessages + 2; i++) feed.push(m(CLAUDE, i % 2 ? "founder" : "company-orchestrator", 2000 + i));
+    expect(decide(feed, targets, newOrchestratorState(), 999_999).some((a) => a.type === "halt")).toBe(false);
+  });
+
   it("novo comentário do fundador abre uma nova rodada, mesmo após um halt", () => {
     const state = newOrchestratorState();
     const feed = [founder(1000)];
