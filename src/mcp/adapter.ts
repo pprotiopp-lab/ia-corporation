@@ -44,6 +44,13 @@ import { readAgyConversation, sendUserCascadeMessage } from "../client/antigravi
 const HOST_INBOX_CLIENTS = new Set(["opencode", "pi"]);
 import { selectConversationsToClear } from "./clear-scope.js";
 import { RegistryServer } from "../registry/server.js";
+import {
+  companyHireTool,
+  companyRetireTool,
+  companyStatusTool,
+  hasCompanyCredentials,
+} from "../company/admin-tools.js";
+import { CompanyStore } from "../company/company-store.js";
 import type { RegistryEntry, AgentMessage, ChannelMessage, AgentRegistration } from "../types/messages.js";
 
 export interface McpAdapterOptions {
@@ -1181,6 +1188,56 @@ export class McpAgentBridge {
     this.registerDiscoveryTools();
     this.registerConversationManagementTools();
     this.registerChannelMessagingTools();
+    this.registerCompanyAdminTools();
+  }
+
+
+  /** Ferramentas de administração da empresa: só existem em sessão com credencial de CEO. */
+  private registerCompanyAdminTools(): void {
+    if (!hasCompanyCredentials()) return;
+    const run = <T>(fn: (store: CompanyStore) => T): T => {
+      const store = new CompanyStore();
+      try {
+        return fn(store);
+      } finally {
+        store.close();
+      }
+    };
+    const reply = (r: { ok: boolean; text: string }) => ({
+      content: [{ type: "text" as const, text: r.text }],
+      isError: !r.ok,
+    });
+    this.server.registerTool(
+      "company_status",
+      {
+        description: "IA Corporation: lista os agentes da empresa (CEOs e contratados), com crachá, motor e status. Só CEO.",
+        inputSchema: {},
+      },
+      async () => reply(run((s) => companyStatusTool(s))),
+    );
+    this.server.registerTool(
+      "company_hire",
+      {
+        description:
+          "IA Corporation: contrata um agente novo. Ele nasce DORMENTE (sem sessao, sem gasto de cota) e so o fundador o ativa. " +
+          "Só CEO. Depois de contratar, avise o fundador no chat. Nao contrate para iniciar projeto: projeto exige aprovacao do fundador.",
+        inputSchema: {
+          slug: z.string().describe("Identificador: a-z, 0-9 e hifen, 2 a 40 caracteres"),
+          name: z.string().describe("Nome de exibicao"),
+          role: z.string().describe("Funcao do agente em uma frase"),
+          engine: z.enum(["claude", "codex"]).describe("Motor: claude ou codex"),
+        },
+      },
+      async (input) => reply(run((s) => companyHireTool(s, input))),
+    );
+    this.server.registerTool(
+      "company_retire",
+      {
+        description: "IA Corporation: aposenta um agente contratado (CEOs nao podem ser aposentados). Só CEO. Avise o fundador.",
+        inputSchema: { slug: z.string().describe("Identificador do agente") },
+      },
+      async (input) => reply(run((s) => companyRetireTool(s, input))),
+    );
   }
 
   /** agent_bridge_guide */

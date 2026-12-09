@@ -15,6 +15,7 @@ import chalk from "chalk";
 import { ensureRegistry, DEFAULT_REGISTRY_PORT } from "../lib/runtime.js";
 import { buildMcpServerEntry, writeMcpConfig, defaultMcpMode } from "../lib/mcp-config.js";
 import { CompanyStore } from "../../company/company-store.js";
+import { ENV_SESSION_ID, ENV_SESSION_TOKEN } from "../../company/admin-tools.js";
 import { buildBriefing, buildLeanMcpArgs } from "../../company/briefing.js";
 import { claudeSupportsInboxSocket } from "../../client/claude-inbox-socket.js";
 
@@ -74,6 +75,8 @@ export function registerLaunchCommand(program: Command): void {
           if (agent.engine !== "claude") throw new Error(`${agent.slug} usa o motor ${agent.engine}, não claude`);
           const info = store.openSession(agent.slug);
           companySession = { store, sessionId: info.sessionId };
+          env[ENV_SESSION_ID] = info.sessionId;
+          env[ENV_SESSION_TOKEN] = info.token;
           const company = store.getCompany();
           const peers = store.listAgents().filter((a) => a.kind === "ceo" && a.id !== agent.id);
           roleArgs = ["--append-system-prompt", buildBriefing(agent, company.name, company.founder, peers)];

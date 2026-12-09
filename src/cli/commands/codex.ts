@@ -3,6 +3,7 @@ import { parseIdentity } from "../../security/identity.js";
 import { buildRemoteArgs, buildRemoteHint, codexTuiEnv } from "../../security/codex-auth.js";
 import { createWriteStream } from "node:fs";
 import { CompanyStore } from "../../company/company-store.js";
+import { ENV_SESSION_ID, ENV_SESSION_TOKEN } from "../../company/admin-tools.js";
 import { buildBriefing } from "../../company/briefing.js";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -72,6 +73,9 @@ export function registerCodexCommand(program: Command): void {
           if (agent.engine !== "codex") throw new Error(`${agent.slug} usa o motor ${agent.engine}, não codex`);
           const info = store.openSession(agent.slug);
           companySession = { store, sessionId: info.sessionId };
+          // O app-server do Codex (e o MCP dentro dele) herda o ambiente deste processo.
+          process.env[ENV_SESSION_ID] = info.sessionId;
+          process.env[ENV_SESSION_TOKEN] = info.token;
           const company = store.getCompany();
           const peers = store.listAgents().filter((a) => a.kind === "ceo" && a.id !== agent.id);
           briefing = buildBriefing(agent, company.name, company.founder, peers);
