@@ -34,3 +34,10 @@ dashboard estático sem token mas com checagem de Host, AgentServer e skills per
 - Base upstream (c117ae9) no mesmo PC: 28 falhas / 237 testes (6 arquivos). Nossa branch: as mesmas 28 falhas / 255 testes. Ou seja, **nenhuma regressão**; as 28 são limitações do upstream no Windows nativo (socket Unix em `%TEMP%` → EACCES, SQLite somente leitura, permissões de arquivo).
 - Consequência: recursos que dependem de socket Unix (codex-daemon, claude-inbox, host-inbox) e do channel-store não são confiáveis no Windows nativo. Decisão pendente: usar WSL2 para esses caminhos.
 - Lição de teste: `localhost` pode resolver para `::1` no Windows; testes devem conectar em `localhost`, não em `127.0.0.1`.
+
+## Codex app-server (porta 4500) — autenticação (Fase 0, 2026-12-09)
+
+- Servidor: `codex app-server --ws-auth capability-token --ws-token-file <arquivo>`; TUI: `codex --remote <url> --remote-auth-token-env OAB_CODEX_WS_TOKEN`. Token próprio em `~/.open-agent-bridge/codex-ws-token` (separado do token do registry). Código em `src/security/codex-auth.ts`.
+- Validado no Windows nativo (codex-cli 0.163.0) com teste isolado de upgrade WebSocket na porta 4590: sem token → 401, token errado → 401, token certo → 101.
+- AINDA NÃO validado: fluxo completo `oab codex` (bridge + TUI) com o token. É o próximo teste.
+- Limite honesto: igual ao token do registry — transporte apenas; qualquer processo do mesmo usuário do SO lê o arquivo.
