@@ -1,5 +1,6 @@
 // open-agent-bridge mcp — MCP adapter for Claude Code, Codex, Antigravity CLI
 import { resolve } from "node:path";
+import { parseIdentity } from "../../security/identity.js";
 import type { Command } from "commander";
 import chalk from "chalk";
 import { McpAgentBridge } from "../../mcp/adapter.js";
@@ -23,7 +24,7 @@ export function registerMcpCommand(program: Command): void {
     )
     .option("--registry-url <url>", "Registry URL", "http://localhost:4999")
     .option("--project <path>", "Project path for client registration (default: cwd)")
-    .option("--identity <id>", "Channel namespace — only sessions sharing it see each other (default: global)")
+    .option("--identity <id>", "Channel namespace — only sessions sharing it see each other (default: global)", parseIdentity)
     .option("--no-auto", "Disable auto-start of registry (require manual setup)")
     .action(async (options) => {
       const bridge = new McpAgentBridge({
@@ -54,7 +55,7 @@ export function registerMcpCommand(program: Command): void {
     .command("config")
     .description("Print or write the .mcp.json entry that adds open-agent-bridge to an MCP client")
     .option("--write", "Write (and merge into) .mcp.json in the current directory")
-    .option("--identity <id>", "Channel namespace to bake into the config (default: global)")
+    .option("--identity <id>", "Channel namespace to bake into the config (default: global)", parseIdentity)
     .option("--global", "Use the globally-installed binary by name (open-agent-bridge)")
     .option("--local", "Use node + the resolved dist path (no global install needed)")
     .action(async (options) => {

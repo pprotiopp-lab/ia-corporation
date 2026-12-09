@@ -5,6 +5,7 @@
 // registry up as a background daemon, configures plugin-based clients, and prints
 // tailored next steps. Replaces the user's `oab-mcp` shell alias and more.
 import { execFileSync } from "node:child_process";
+import { parseIdentity } from "../../security/identity.js";
 import { resolve } from "node:path";
 import type { Command } from "commander";
 import chalk from "chalk";
@@ -28,7 +29,7 @@ export function registerInitCommand(program: Command): void {
   program
     .command("init")
     .description("Set up open-agent-bridge for a project — writes .mcp.json, starts the registry, prints next steps")
-    .option("--identity <id>", "Channel namespace (default: global)")
+    .option("--identity <id>", "Channel namespace (default: global)", parseIdentity)
     .option("--client <name>", "Client to set up (claude|codex|opencode|antigravity|pi); repeatable or comma-separated", collectClient, [])
     .option("--project <path>", "Project path (default: cwd)")
     .option("-p, --port <number>", "Registry port", String(DEFAULT_REGISTRY_PORT))

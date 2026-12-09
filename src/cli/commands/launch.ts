@@ -6,6 +6,7 @@
 //
 // Replaces the user's `claude-oab` shell alias.
 import { spawnSync } from "node:child_process";
+import { parseIdentity } from "../../security/identity.js";
 import { spawnCli } from "../../client/spawn-codex.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -19,7 +20,7 @@ export function registerLaunchCommand(program: Command): void {
   program
     .command("claude")
     .description("Launch Claude Code wired to open-agent-bridge (registry + .mcp.json + native push)")
-    .option("--identity <id>", "Channel namespace — only sessions sharing it see each other (default: global)")
+    .option("--identity <id>", "Channel namespace — only sessions sharing it see each other (default: global)", parseIdentity)
     .option("--project <path>", "Project path (default: cwd)")
     .option("-p, --port <number>", "Registry port", String(DEFAULT_REGISTRY_PORT))
     .option(

@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { parseIdentity } from "../../security/identity.js";
 import { existsSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
@@ -148,7 +149,7 @@ export function registerAntigravityCommand(program: Command): void {
     .option("--project <path>", "Workspace path (default: the hook's workspace)")
     .option("--registry-url <url>", "Registry URL", "http://localhost:4999")
     .option("--client-id <id>", "Explicit Antigravity client session ID")
-    .option("--identity <id>", "Channel namespace to resolve the session for (default: global)")
+    .option("--identity <id>", "Channel namespace to resolve the session for (default: global)", parseIdentity)
     .action(async (options) => {
       const payload = parseHookPayload(await readStdin());
       recordAgyConversation(payload);
@@ -188,7 +189,7 @@ export function registerAntigravityCommand(program: Command): void {
     .option("--project <path>", "Workspace path (default: the hook's workspace)")
     .option("--registry-url <url>", "Registry URL", "http://localhost:4999")
     .option("--client-id <id>", "Explicit Antigravity client session ID")
-    .option("--identity <id>", "Channel namespace to resolve the session for (default: global)")
+    .option("--identity <id>", "Channel namespace to resolve the session for (default: global)", parseIdentity)
     .action(async (options) => {
       const payload = parseHookPayload(await readStdin());
       const attached = recordAgyConversation(payload);
@@ -214,7 +215,7 @@ export function registerAntigravityCommand(program: Command): void {
     )
     .option("--project <path>", "Workspace path", process.cwd())
     .option("--registry-url <url>", "Registry URL", "http://localhost:4999")
-    .option("--identity <id>", "Channel namespace of the agy session (default: global)")
+    .option("--identity <id>", "Channel namespace of the agy session (default: global)", parseIdentity)
     .option("--client-id <id>", "Explicit Antigravity client session ID")
     .option("--poll-interval-ms <n>", "Polling interval in ms", "2000")
     .option("--retry-interval-ms <n>", "Re-injection blackout per message in ms", "30000")

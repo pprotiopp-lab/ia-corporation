@@ -1,4 +1,5 @@
 import { killCodex, spawnCodex } from "../../client/spawn-codex.js";
+import { parseIdentity } from "../../security/identity.js";
 import { buildRemoteArgs, buildRemoteHint, codexTuiEnv } from "../../security/codex-auth.js";
 import { createWriteStream } from "node:fs";
 import { join } from "node:path";
@@ -51,7 +52,7 @@ export function registerCodexCommand(program: Command): void {
     .option("--project <path>", "Project path", process.cwd())
     .option("--app-server-port <number>", "Starting port for the codex app-server (auto-increments if busy)", "4500")
     .option("--registry-url <url>", "Registry URL", "http://localhost:4999")
-    .option("--identity <id>", "Channel namespace — only sessions sharing it see each other (default: global)")
+    .option("--identity <id>", "Channel namespace — only sessions sharing it see each other (default: global)", parseIdentity)
     .addOption(effortOption())
     .action(async (options) => {
       const projectPath = options.project ?? process.cwd();
@@ -172,7 +173,7 @@ export function registerCodexCommand(program: Command): void {
     .option("--registry-url <url>", "Registry URL", "http://localhost:4999")
     .option("--project <path>", "Project path for client registration (default: cwd)")
     .option("--app-server-port <number>", "Starting port for the codex app-server (auto-increments if busy)", "4500")
-    .option("--identity <id>", "Channel namespace — only sessions sharing it see each other (default: global)")
+    .option("--identity <id>", "Channel namespace — only sessions sharing it see each other (default: global)", parseIdentity)
     .addOption(effortOption())
     .action(async (options) => {
       const projectPath = options.project ?? process.cwd();
