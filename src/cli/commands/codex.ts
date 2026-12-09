@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { buildRemoteArgs, buildRemoteHint, codexTuiEnv } from "../../security/codex-auth.js";
 import { createWriteStream } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -131,10 +132,10 @@ export function registerCodexCommand(program: Command): void {
       //    Leaving the inner client in `global` split the pair across two
       //    namespaces, and identity is a hard wall, so the pairing that lets a
       //    message addressed to the inner client reach the bridge broke.
-      const tuiEnv: NodeJS.ProcessEnv = { ...process.env, AGENT_BRIDGE_PROJECT: projectPath };
+      const tuiEnv: NodeJS.ProcessEnv = codexTuiEnv({ ...process.env, AGENT_BRIDGE_PROJECT: projectPath });
       if (options.identity) tuiEnv.AGENT_BRIDGE_IDENTITY = options.identity;
 
-      const tui = spawn("codex", ["--remote", appServerWsUrl], {
+      const tui = spawn("codex", buildRemoteArgs(appServerWsUrl), {
         stdio: "inherit",
         cwd: projectPath,
         env: tuiEnv,
@@ -203,7 +204,7 @@ export function registerCodexCommand(program: Command): void {
       }
 
       console.log(chalk.green("✓") + " Bridge running. Start Codex with:");
-      console.log(chalk.cyan(`  codex --remote ws://127.0.0.1:${appServerPort}\n`));
+      console.log(chalk.cyan(`  ${buildRemoteHint(appServerPort)}\n`));
 
       const shutdown = async () => {
         console.log("\n[open-agent-bridge] Shutting down...");

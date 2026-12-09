@@ -1,4 +1,5 @@
 import { EventEmitter } from "node:events";
+import { codexAuthHeaders } from "../security/codex-auth.js";
 import { WebSocket } from "ws";
 
 // ── JSON-RPC types ───────────────────────────────────────────────────────────
@@ -251,7 +252,7 @@ export class CodexAppServerClient extends EventEmitter<CodexAppServerClientEvent
 
   private openWebSocket(): Promise<void> {
     return new Promise((resolve, reject) => {
-      const ws = new WebSocket(this.appServerUrl);
+      const ws = new WebSocket(this.appServerUrl, { headers: codexAuthHeaders() });
 
       ws.once("open", () => {
         this.ws = ws;

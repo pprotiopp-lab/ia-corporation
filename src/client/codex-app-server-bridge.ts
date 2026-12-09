@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
 import { basename } from "node:path";
+import { buildAppServerArgs, buildRemoteArgs, buildRemoteHint, codexAuthHeaders } from "../security/codex-auth.js";
 import { CodexAppServerClient, type InjectionContext } from "./codex-app-server-client.js";
 import { ChannelTransport } from "./channel-transport.js";
 import { ChannelClientRuntime } from "./channel-client-runtime.js";
@@ -159,10 +160,10 @@ export class CodexAppServerBridge extends EventEmitter {
     const appServerWsUrl = `ws://127.0.0.1:${this.appServerPort}`;
     if (this.client.ownsThread) {
       console.error(`[Bridge] Ready — answering channel messages in thread ${this.client.currentThreadId}.`);
-      console.error(`  Attach a TUI any time with: codex --remote ${appServerWsUrl}`);
+      console.error(`  Attach a TUI any time with: codex ${buildRemoteArgs(appServerWsUrl).join(" ")}`);
     } else {
       console.error(`[Bridge] Ready. Start Codex TUI with:`);
-      console.error(`  codex --remote ${appServerWsUrl}`);
+      console.error(`  codex ${buildRemoteArgs(appServerWsUrl).join(" ")}`);
     }
   }
 
@@ -189,7 +190,7 @@ export class CodexAppServerBridge extends EventEmitter {
       if (this.stopped || this.client.currentThreadId) return;
       console.error(
         `[Bridge] WARN: No Codex TUI attached. Bridge will queue messages until you run:\n` +
-          `  codex --remote ws://127.0.0.1:${this.appServerPort}`,
+          `  codex ${buildRemoteArgs(`ws://127.0.0.1:${this.appServerPort}`).join(" ")}`,
       );
     }, delayMs);
   }
@@ -250,7 +251,7 @@ export class CodexAppServerBridge extends EventEmitter {
 
     this.appServerProcess = spawn(
       "codex",
-      ["app-server", "--enable", "tui_app_server", "--listen", listenUrl],
+      buildAppServerArgs(listenUrl),
       {
         stdio: ["ignore", "pipe", "pipe"],
         cwd: this.projectPath,
@@ -358,7 +359,10 @@ export class CodexAppServerBridge extends EventEmitter {
 
     while (Date.now() < deadline) {
       try {
-        const res = await fetch(healthUrl, { signal: AbortSignal.timeout(1_000) });
+        const res = await fetch(healthUrl, {
+          headers: codexAuthHeaders(),
+          signal: AbortSignal.timeout(1_000),
+        });
         if (res.ok) {
           console.error(`[Bridge] app-server ready at ${healthUrl}`);
           return;
@@ -646,7 +650,7 @@ export class CodexAppServerBridge extends EventEmitter {
 
     const detail =
       `No Codex TUI attached to bridge app-server. Run: ` +
-      `codex --remote ws://127.0.0.1:${this.appServerPort}`;
+      buildRemoteHint(this.appServerPort);
     for (const item of stale) {
       console.error(`[Bridge] Failing queued message ${item.message.messageId}: ${detail}`);
       await this.channelTransport.postChannelAck({

@@ -1,3 +1,4 @@
+import { buildRemoteHint } from "../security/codex-auth.js";
 import { describe, expect, it, vi } from "vitest";
 import { CodexAppServerBridge } from "../client/codex-app-server-bridge.js";
 import type { ChannelMessage } from "../types/messages.js";
@@ -56,7 +57,7 @@ describe("CodexAppServerBridge — no TUI attached", () => {
         actorId: "client-codex-bridge-test",
         actorType: "bridge",
         detail:
-          "No Codex TUI attached to bridge app-server. Run: codex --remote ws://127.0.0.1:4517",
+          `No Codex TUI attached to bridge app-server. Run: ${buildRemoteHint(4517)}`,
       }),
     ]);
   });
