@@ -141,6 +141,6 @@ export function writeMcpConfig(targetPath: string, entry: McpServerEntry): { mer
   }
   root.mcpServers[MCP_SERVER_NAME] = entry;
 
-  writeFileSync(targetPath, JSON.stringify(root, null, 2) + "\n", "utf-8");
+  writeFileSync(targetPath, `${JSON.stringify(root, null, 2)}\n`, "utf-8");
   return { merged };
 }

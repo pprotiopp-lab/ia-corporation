@@ -19,7 +19,7 @@ export function registerStartCommand(program: Command): void {
       if (options.registry) {
         const registry = new RegistryServer();
         await registry.start();
-        console.log(chalk.green("✓") + " Registry started on http://localhost:4999");
+        console.log(`${chalk.green("✓")} Registry started on http://localhost:4999`);
         const stopRegistry = async () => { await registry.stop(); process.exit(0); };
         process.on("SIGINT", () => void stopRegistry());
         process.on("SIGTERM", () => void stopRegistry());
@@ -34,7 +34,7 @@ export function registerStartCommand(program: Command): void {
       }
 
       if (!isAgentServerEnabled()) {
-        console.error(chalk.red("✗") + " " + agentServerDisabledMessage());
+        console.error(`${chalk.red("✗")} ${agentServerDisabledMessage()}`);
         process.exit(1);
       }
 
@@ -46,7 +46,7 @@ export function registerStartCommand(program: Command): void {
       });
 
       const result = await agent.start();
-      console.log(chalk.green("✓") + ` Agent started`);
+      console.log(`${chalk.green("✓")} Agent started`);
       console.log(`  ID:      ${chalk.cyan(result.agentId)}`);
       console.log(`  HTTP:    ${chalk.blue(result.url)}`);
       console.log(`  WS:      ${chalk.blue(result.wsUrl)}`);
@@ -54,7 +54,7 @@ export function registerStartCommand(program: Command): void {
       console.log(`  Skills:  ${result.card.skills.map((s) => s.id).join(", ")}`);
 
       const stopAgent = async () => {
-        console.log("\n" + chalk.yellow("Shutting down..."));
+        console.log(`\n${chalk.yellow("Shutting down...")}`);
         await agent.stop();
         process.exit(0);
       };

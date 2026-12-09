@@ -191,3 +191,21 @@ describe("pausa manual", () => {
     expect(isPaused(p)).toBe(false);
   });
 });
+
+describe("histórico anterior ao watch", () => {
+  it("não cutuca por pendência que já existia quando o orquestrador ligou", () => {
+    const feed = [
+      { messageId: "f1", speaker: "founder", toAgentId: "ceo-claude", content: "oi", createdAt: 1000, conversationId: "c" },
+      { messageId: "m1", speaker: "claude", toAgentId: "ceo-codex", content: "ola", createdAt: 2000, conversationId: "c" },
+    ] as never;
+    const targets = [
+      { agentId: "ceo-claude", speaker: "claude", identity: "teste" },
+      { agentId: "ceo-codex", speaker: "codex", identity: "teste" },
+    ] as never;
+    const state = newOrchestratorState();
+    state.ignoreBefore = 5000;
+    expect(decide(feed, targets, state, 100_000)).toEqual([]);
+    state.ignoreBefore = 0;
+    expect(decide(feed, targets, state, 100_000)).toHaveLength(1);
+  });
+});

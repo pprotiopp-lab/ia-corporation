@@ -120,6 +120,8 @@ export function registerCompanyCommand(program: Command): void {
       const registry = new RegistryClient(o.registryUrl);
       const store = new CompanyStore();
       const state = newOrchestratorState();
+      // Histórico de antes de ligar não gera cutucada nem encerramento de rodada.
+      state.ignoreBefore = Date.now();
       const deps = registryDeps(registry, o.registryUrl, {
         identity: o.identity,
         onAction: (a) => {

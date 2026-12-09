@@ -256,7 +256,7 @@ export function registerPruneCommand(program: Command): void {
       }
 
       if (!options.json) {
-        console.log(chalk.green(`✓ Pruned ${removed} entr${removed === 1 ? "y" : "ies"}` + (killed ? `, killed ${killed} process${killed === 1 ? "" : "es"}` : "") + "."));
+        console.log(chalk.green(`✓ Pruned ${removed} entr${removed === 1 ? "y" : "ies"}${killed ? `, killed ${killed} process${killed === 1 ? "" : "es"}` : ""}.`));
       }
     });
 }

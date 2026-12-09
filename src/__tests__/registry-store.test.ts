@@ -40,7 +40,7 @@ describe("AgentStore", () => {
     store.register(makeRegistration("a1"));
     const entry = store.get("a1");
     expect(entry).toBeDefined();
-    expect(entry!.healthy).toBe(true);
+    expect(entry?.healthy).toBe(true);
   });
 
   it("deregisters an agent", () => {
@@ -52,14 +52,14 @@ describe("AgentStore", () => {
 
   it("heartbeat resets healthy and lastHeartbeat", () => {
     store.register(makeRegistration("a1"));
-    const before = store.get("a1")!.lastHeartbeat;
+    const before = store.get("a1")?.lastHeartbeat;
     // Advance virtual time slightly
     vi.useFakeTimers();
     vi.advanceTimersByTime(1000);
     store.heartbeat("a1");
-    const after = store.get("a1")!.lastHeartbeat;
+    const after = store.get("a1")?.lastHeartbeat;
     expect(after).toBeGreaterThan(before);
-    expect(store.get("a1")!.healthy).toBe(true);
+    expect(store.get("a1")?.healthy).toBe(true);
     vi.useRealTimers();
   });
 
@@ -69,9 +69,9 @@ describe("AgentStore", () => {
 
   it("markUnhealthy immediately flags the agent", () => {
     store.register(makeRegistration("a1"));
-    expect(store.get("a1")!.healthy).toBe(true);
+    expect(store.get("a1")?.healthy).toBe(true);
     store.markUnhealthy("a1");
-    expect(store.get("a1")!.healthy).toBe(false);
+    expect(store.get("a1")?.healthy).toBe(false);
   });
 
   it("markUnhealthy is a no-op for already-unhealthy agent", () => {
@@ -89,7 +89,7 @@ describe("AgentStore", () => {
     store.register(makeRegistration("a1"));
     vi.advanceTimersByTime(91_000);
     store.healthCheck();
-    expect(store.get("a1")!.healthy).toBe(false);
+    expect(store.get("a1")?.healthy).toBe(false);
     vi.useRealTimers();
   });
 

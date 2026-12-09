@@ -149,7 +149,7 @@ export class AgentStore {
 
   markUnhealthy(agentId: string): void {
     const entry = this.agents.get(agentId);
-    if (!entry || !entry.healthy) return;
+    if (!entry?.healthy) return;
     this.agents.set(agentId, { ...entry, healthy: false });
     this.eventBus?.broadcast({
       type: "agent.unhealthy",

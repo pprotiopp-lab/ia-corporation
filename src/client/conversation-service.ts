@@ -1,5 +1,5 @@
 import type { ChannelDeliveryState, ChannelMessage } from "../types/messages.js";
-import { ChannelClientRuntime, type ChannelReplyInput, type ChannelReplyResult } from "./channel-client-runtime.js";
+import type { ChannelClientRuntime, ChannelReplyInput, ChannelReplyResult } from "./channel-client-runtime.js";
 import type { ConversationSessionState, ListedConversationSession } from "./conversation-session-store.js";
 
 export type ConversationStatus = "pending" | "answered" | "failed" | "expired" | "active";
@@ -160,7 +160,7 @@ export class ConversationService {
 
   async waitForAcknowledgement(
     conversationId: string,
-    messageId: string,
+    _messageId: string,
     options?: {
       timeoutMs?: number;
       pollIntervalMs?: number;

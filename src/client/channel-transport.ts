@@ -29,7 +29,7 @@ export class ChannelTransport {
   }
 
   getRegistryWsUrl(): string {
-    return this.registryUrl.replace(/^http/, "ws") + "/ws";
+    return `${this.registryUrl.replace(/^http/, "ws")}/ws`;
   }
 
   async registerClient(registration: AgentRegistration): Promise<void> {

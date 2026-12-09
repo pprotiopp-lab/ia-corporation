@@ -63,7 +63,7 @@ export function readPid(cwd: string = process.cwd()): number | null {
 
 export function writeDaemonMeta(cwd: string, meta: DaemonMeta): void {
   mkdirSync(stateDir(cwd), { recursive: true });
-  writeFileSync(metaFilePath(cwd), JSON.stringify(meta) + "\n", "utf-8");
+  writeFileSync(metaFilePath(cwd), `${JSON.stringify(meta)}\n`, "utf-8");
 }
 
 export function clearDaemonMeta(cwd: string = process.cwd()): void {

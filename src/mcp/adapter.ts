@@ -372,10 +372,6 @@ export class McpAgentBridge {
   private options: Required<McpAdapterOptions>;
   private clientAgentId: string | null = null;
   private clientActivating = false;
-  /** MCP capabilities the connected client declared at initialize. Used to
-   *  decide whether server→client push is possible (sampling/elicitation) for
-   *  non-Claude clients like Antigravity. Empty until oninitialized runs. */
-  private clientCapabilities: ClientCapabilitiesSnapshot = {};
   private embeddedRegistry: RegistryServer | null = null;
   private surfacedInboxMessageIds = new BoundedIdSet(5_000);
   /** Tail of the Codex daemon deliveries, which run one at a time (never rejects). */
@@ -752,7 +748,7 @@ export class McpAgentBridge {
           `[MCP] Notification push failed (attempt ${attempt}/${maxRetries}) for message ${channelMessage.messageId}: ${String(err)}`,
         );
         if (attempt < maxRetries) {
-          const delay = Math.min(250 * Math.pow(2, attempt - 1), 5_000);
+          const delay = Math.min(250 * 2 ** (attempt - 1), 5_000);
           await new Promise((resolve) => setTimeout(resolve, delay));
         }
       }
@@ -1298,8 +1294,8 @@ export class McpAgentBridge {
           // Prefetch the agents list once and build a (projectPath → bridge) index so
           // we can resolve `replyWith.agentId` to the bridge agentId for Codex
           // peers without doing N HTTP lookups inside the conversation loop.
-          let bridgeByProject = new Map<string, RegistryEntry>();
-          let agentById = new Map<string, RegistryEntry>();
+          const bridgeByProject = new Map<string, RegistryEntry>();
+          const agentById = new Map<string, RegistryEntry>();
           try {
             const allAgents = await this.registry.listAgents();
             for (const entry of allAgents) {
@@ -1770,7 +1766,7 @@ export class McpAgentBridge {
     // 4. Optionally filter by clientType (e.g. "claude-code", "codex", "antigravity")
     if (params.clientType) {
       const typeFiltered = matches.filter((e) =>
-        e.clientInfo?.clientName?.toLowerCase().includes(params.clientType!.toLowerCase())
+        e.clientInfo?.clientName?.toLowerCase().includes(params.clientType?.toLowerCase())
       );
       if (typeFiltered.length > 0) matches = typeFiltered;
     }

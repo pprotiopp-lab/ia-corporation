@@ -86,7 +86,7 @@ export function registerOpenCodeCommand(program: Command): void {
       if (openCodeMajor() < 2) {
         // OpenCode 1 loads single files, and has no terminal plugins.
         copyFileSync(join(sourceDir, "agent-bridge.ts"), join(pluginDir, "agent-bridge.ts"));
-        console.log(chalk.green("✓") + ` Copied plugin to ${join(pluginDir, "agent-bridge.ts")}`);
+        console.log(`${chalk.green("✓")} Copied plugin to ${join(pluginDir, "agent-bridge.ts")}`);
       } else {
         // OpenCode 2 loads `<plugins>/<name>/index.ts` (server) and `tui.ts` (terminal) together.
         const destDir = join(pluginDir, "open-agent-bridge");
@@ -95,7 +95,7 @@ export function registerOpenCodeCommand(program: Command): void {
         copyFileSync(join(sourceDir, "tui.ts"), join(destDir, "tui.ts"));
         // The single-file layout would load a second copy.
         rmSync(join(pluginDir, "agent-bridge.ts"), { force: true });
-        console.log(chalk.green("✓") + ` Copied plugin to ${destDir}/ (index.ts + tui.ts)`);
+        console.log(`${chalk.green("✓")} Copied plugin to ${destDir}/ (index.ts + tui.ts)`);
       }
 
       // 3. Copy package.json (for bun install to resolve ws dependency)
@@ -114,18 +114,18 @@ export function registerOpenCodeCommand(program: Command): void {
           }
         }
         const pluginPkg = JSON.parse(readFileSync(srcPkg, "utf-8")) as Record<string, unknown>;
-        const existing = (mergedPkg["dependencies"] as Record<string, string> | undefined) ?? {};
-        const incoming = (pluginPkg["dependencies"] as Record<string, string> | undefined) ?? {};
-        mergedPkg["dependencies"] = { ...existing, ...incoming };
-        writeFileSync(destPkg, JSON.stringify(mergedPkg, null, 2) + "\n", "utf-8");
-        console.log(chalk.green("✓") + ` Merged dependencies into ${destPkg}`);
+        const existing = (mergedPkg.dependencies as Record<string, string> | undefined) ?? {};
+        const incoming = (pluginPkg.dependencies as Record<string, string> | undefined) ?? {};
+        mergedPkg.dependencies = { ...existing, ...incoming };
+        writeFileSync(destPkg, `${JSON.stringify(mergedPkg, null, 2)}\n`, "utf-8");
+        console.log(`${chalk.green("✓")} Merged dependencies into ${destPkg}`);
       }
 
       // Note: local plugins in .opencode/plugins/ are auto-scanned by OpenCode.
       // No opencode.json entry is needed.
 
       console.log();
-      console.log(chalk.bold("Done!") + " Restart OpenCode for the plugin to load.");
+      console.log(`${chalk.bold("Done!")} Restart OpenCode for the plugin to load.`);
       console.log(
         chalk.dim(
           "  Once loaded, OpenCode shows up as [OpenCode] in list_agents and channel messages\n" +

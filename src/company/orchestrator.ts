@@ -35,10 +35,12 @@ export interface OrchestratorState {
   nudgedMessageIds: Set<string>;
   haltedRounds: Set<string>;
   nudgeTimes: number[];
+  /** Atividade anterior a este instante (ms) é histórico: o orquestrador não age sobre ela. */
+  ignoreBefore: number;
 }
 
 export function newOrchestratorState(): OrchestratorState {
-  return { nudgedMessageIds: new Set(), haltedRounds: new Set(), nudgeTimes: [] };
+  return { nudgedMessageIds: new Set(), haltedRounds: new Set(), nudgeTimes: [], ignoreBefore: 0 };
 }
 
 export type OrchestratorAction =
@@ -81,6 +83,8 @@ export function decide(
     }
   }
   if (start < 0) return [];
+  const lastActivity = feed[feed.length - 1]?.createdAt ?? 0;
+  if (lastActivity < state.ignoreBefore) return [];
   const founder = feed[start] as FeedItem;
   const roundId = typeof founder.meta?.groupId === "string" ? founder.meta.groupId : founder.messageId;
   const speakerOfAgent = (id: string | undefined) => targets.find((t) => t.agentId === id)?.speaker;

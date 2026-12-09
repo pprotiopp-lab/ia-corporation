@@ -245,7 +245,7 @@ export class AgentServer {
 
         let result: unknown;
         if (parsed.success) {
-          result = await skill!.execute(parsed.data, skillCtx);
+          result = await skill?.execute(parsed.data, skillCtx);
         } else {
           result = { error: `Invalid input: ${parsed.error.message}` };
         }
@@ -319,7 +319,7 @@ export class AgentServer {
     });
 
     await new Promise<void>((resolve) => {
-      this.httpServer!.listen(port, "localhost", () => resolve());
+      this.httpServer?.listen(port, "localhost", () => resolve());
     });
 
     // ── Register with registry ───────────────────────────────────────────────
@@ -375,7 +375,7 @@ export class AgentServer {
 
   // ── Registry WebSocket connection ─────────────────────────────────────────
   private connectToRegistry(registryUrl: string): void {
-    const wsUrl = registryUrl.replace(/^http/, "ws") + "/ws";
+    const wsUrl = `${registryUrl.replace(/^http/, "ws")}/ws`;
     try {
       const ws = new WebSocket(wsUrl, authWsOptions(wsUrl));
 

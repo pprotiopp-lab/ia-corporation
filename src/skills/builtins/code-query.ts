@@ -48,7 +48,7 @@ const BINARY_EXTENSIONS = new Set([
 ]);
 
 function isBinary(filePath: string): boolean {
-  const ext = "." + filePath.split(".").pop()?.toLowerCase();
+  const ext = `.${filePath.split(".").pop()?.toLowerCase()}`;
   return BINARY_EXTENSIONS.has(ext);
 }
 
