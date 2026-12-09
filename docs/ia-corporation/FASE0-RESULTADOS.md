@@ -46,3 +46,17 @@ Depois de 5 trocas curtas ("OK n"): Claude sessão 29% / semana 39%; Codex 100% 
 - Agentes da empresa rodam com **configuração enxuta** (sem MCPs/plugins pessoais do founder) para reduzir o contexto fixo por requisição.
 - A cota **semanal** é o orçamento principal, não só a janela de 5 horas.
 - Resposta a mensagem enviada pelo Claude não acorda o Claude sozinho (precisa de `channel_inbox`); mensagem nova do Codex acorda. Para reply, o orquestrador precisa de polling/loop. Com `pendingOnly=true` a resposta já chegada não aparece; usar `pendingOnly=false` para ver o status.
+
+## Medição de tarefa real (2026-12-09): Claude escreve jogo, Codex revisa
+
+Tarefa: Claude criou `jogo.html` (95 linhas, jogo de clicar em quadrados, 30 s, placar), pediu ao Codex uma revisão (3 pontos) e leu a resposta via `channel_inbox`.
+- Claude: sessão 29% -> 31% (+2 pontos); semana 39% -> 40% (+1 ponto). 11 requisições, ~3m41s, custo equivalente em API ~US$ 0,25.
+- Codex (revisão de 95 linhas): 5h 100% -> 100%; semana 55% -> 55% (abaixo da resolução de 1%).
+- O jogo abriu e funcionou no navegador (59 pontos numa partida).
+- Falso positivo do Codex: apontou "VocĜ" como erro de acento; o arquivo estava correto (UTF-8, `<meta charset>`). Provável decodificação errada ao ler arquivo no Windows. Regra: o orquestrador não aceita apontamento de revisão sem verificação.
+- O Claude avaliou cada ponto da revisão antes de aplicar e pediu aprovação antes de mudar o código.
+
+## Incidente: atualização interrompida do Codex
+- A tela "Update available" do Codex vem com "Update now" pré-selecionado; Enter direto roda `npm install -g @openai/codex`. Uma atualização interrompida deixou `@openai/codex@0.175.0` instalado SEM os atalhos (`codex`, `codex.cmd`, `codex.ps1`) e só arquivos temporários `.codex-*`, e o comando `codex` sumiu.
+- Correção: remover `%APPDATA%\\npm\\.codex*` e `npm install -g @openai/codex@0.163.0`. Versão validada nos testes: 0.163.0.
+- Regra operacional: fixar a versão do Codex e do Claude Code durante a Fase 0; escolher "Skip" na tela de atualização. O orquestrador futuro deve rodar com a atualização automática desativada e detectar ausência do binário.
