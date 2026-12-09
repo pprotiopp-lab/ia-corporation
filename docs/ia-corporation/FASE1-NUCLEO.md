@@ -30,3 +30,16 @@ Arquivo: `src/company/company-store.ts` (banco `~/.open-agent-bridge/company.sql
 - Seu comentário é enviado uma vez a cada CEO online (mesmo `groupId`) e aparece como uma linha só.
 - Lógica em `src/company/chat-feed.ts` (testada); a tela é `dashboard/src/views/CompanyChatView.vue`.
 - Limite: o CEO só responde quando a mensagem chega na sessão dele; o Claude não acorda sozinho com resposta (ver FASE0-RESULTADOS.md).
+
+## Orquestrador (laço dos CEOs)
+Comando: `oab company watch --identity teste` (em uma janela própria). Pausar: `oab company pause`; retomar: `oab company resume`.
+
+Regras, todas em código (`src/company/orchestrator.ts`, testadas):
+- Nada acontece até o fundador falar. Uma rodada começa no último comentário dele.
+- Teto de 6 mensagens entre CEOs por rodada. No teto, o orquestrador avisa no chat e para até o próximo comentário do fundador.
+- No máximo 1 cutucada por mensagem, e 20 cutucadas por hora (a cota semanal é o orçamento).
+- Mensagem endereçada ao fundador nunca é cutucada.
+- Cutucada = mensagem no canal pedindo ao CEO que leia e responda; o texto do outro CEO vai como dado, nunca como ordem.
+- Cada cutucada e cada parada fica no registro de auditoria.
+
+Limites conhecidos: o orquestrador não lê a cota das assinaturas; o teto por hora é só uma aproximação.

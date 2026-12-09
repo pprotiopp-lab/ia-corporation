@@ -153,6 +153,11 @@ export class CompanyStore {
       .run(Date.now(), actor, action, JSON.stringify(detail));
   }
 
+  /** Registro público de eventos da empresa (ex.: orquestrador). */
+  recordEvent(actor: string, action: string, detail: Record<string, unknown> = {}): void {
+    this.audit(actor, action, detail);
+  }
+
   auditTrail(): { ts: number; actor: string; action: string; detail: unknown }[] {
     return (
       this.db.prepare("SELECT ts, actor, action, detail_json FROM audit_log ORDER BY id").all() as {
