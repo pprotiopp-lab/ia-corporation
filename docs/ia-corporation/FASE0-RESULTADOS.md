@@ -8,6 +8,9 @@ Ambiente: Windows nativo (PowerShell), Node 24, codex-cli 0.163.0, Claude Code 2
 - Encerramento limpo no Windows (taskkill /T): portas 4500/4999 livres depois de sair.
 - **Comunicação Claude → Codex**: Claude Code enviou mensagem pelo MCP `open-agent-bridge` (`message_client_session`, deliveryState `displayed_to_client`); Codex respondeu; conversa `answered`.
 
+- **Comunicação Codex → Claude (bidirecional provada):** Codex enviou por `message_client_session`; a mensagem apareceu sozinha no Claude Code (push funciona no Windows nativo, sem digitar nada); o Claude respondeu com `reply`; a resposta chegou ao inbox do Codex.
+- Causa de visibilidade resolvida: identidade `teste\u0007` (caractere BEL gravado em `.codex/config.toml` por um comando mal digitado). `--identity` agora rejeita caracteres de controle.
+
 ## Correções feitas no fork
 - Testes usam `localhost` (resolve para ::1 no Windows); limpeza de temp tolerante a EPERM.
 - `codex` e `claude` são chamados via shell no Windows (`.cmd`); árvore de processos encerrada com taskkill.
@@ -18,9 +21,11 @@ Ambiente: Windows nativo (PowerShell), Node 24, codex-cli 0.163.0, Claude Code 2
 - Fluxo de segurança futuro: a empresa precisa marcar/confiar pastas de projeto de forma controlada (decisão do founder).
 
 ## Problemas abertos
-- `list_agents(includeClients=true)` do Claude não mostra a sessão "Codex inner" (o `oab list` mostra). Envio por clientId funciona. Investigar filtro de identidade/caminho.
+- (Resolvido) `list_agents` não mostrava o outro CEO: causa era a identidade com BEL.
+- Espera síncrona no sentido Codex → Claude: a chamada retorna "no reply within timeout" e a conversa fica `active` embora a resposta chegue ao inbox do Codex (Claude → Codex fecha `answered`). Investigar.
+- Um config.toml antigo em `.codex/` é mantido e pode conter identidade/valores velhos; considerar detectar divergência.
 - Caminho do projeto do Claude vem como `/C:/Dev/...` (barra inicial) e o do Codex como `C:\Dev\...`: normalizar caminhos no Windows.
-- Direção Codex → Claude (push para o Claude) NÃO testada; testes de socket Unix (claude-inbox, codex-daemon, host-inbox) falham no Windows nativo, igual ao upstream. Possível necessidade de WSL2.
+- Testes unitários de socket Unix (claude-inbox, codex-daemon, host-inbox, channel-store) falham no Windows nativo, igual ao upstream, mas o fluxo real de mensagens funciona; a necessidade de WSL2 fica em aberto (não bloqueou até agora).
 - Hook do usuário `UserPromptSubmit` falha sem `bash` no PATH (config pessoal, fora do projeto).
 - Consumo de cota: um "oi" no Codex custou ~12,8 mil tokens de entrada (contexto inicial). Medição de cota com 4 agentes ainda pendente.
 - Termos de uso de uso automatizado das assinaturas: leitura do founder ainda pendente (gate antes de escalar).
