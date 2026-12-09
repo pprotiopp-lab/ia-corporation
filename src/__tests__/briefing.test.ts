@@ -44,3 +44,14 @@ describe("buildLeanMcpArgs", () => {
     ]);
   });
 });
+
+describe("papel de contratação no briefing", () => {
+  const mk = (slug: string, kind: "ceo" | "agent") =>
+    ({ slug, kind, role: "CEO", badge: "CEO-0001", engine: "claude", status: "active", id: slug }) as never;
+  it("quem contrata ganha as ferramentas; o outro CEO manda pedir", () => {
+    expect(buildBriefing(mk("ceo-claude", "ceo"), "IA", "Thiago", [mk("ceo-codex", "ceo")], "ceo-claude")).toContain("responsible for hiring");
+    const other = buildBriefing(mk("ceo-codex", "ceo"), "IA", "Thiago", [mk("ceo-claude", "ceo")], "ceo-claude");
+    expect(other).toContain("Only ceo-claude hires");
+    expect(other).not.toContain("responsible for hiring");
+  });
+});

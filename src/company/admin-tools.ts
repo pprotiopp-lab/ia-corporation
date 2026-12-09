@@ -33,6 +33,13 @@ export function authorizeCeo(store: CompanyStore, env: NodeJS.ProcessEnv = proce
   return agent;
 }
 
+/** Contratar e demitir é de um CEO só, para os dois não contratarem a mesma vaga. */
+function requireHiringCeo(store: CompanyStore, who: Agent): AdminResult | undefined {
+  const hiring = store.getHiringCeo();
+  if (who.slug === hiring) return undefined;
+  return fail(`Quem contrata e demite e o ${hiring}. Peça a ele pelo chat; voce nao contrata.`);
+}
+
 const isResult = (x: Agent | AdminResult): x is AdminResult => "ok" in x;
 
 export function companyStatusTool(store: CompanyStore, env: NodeJS.ProcessEnv = process.env): AdminResult {
@@ -56,6 +63,8 @@ export function companyHireTool(
 ): AdminResult {
   const who = authorizeCeo(store, env);
   if (isResult(who)) return who;
+  const denied = requireHiringCeo(store, who);
+  if (denied) return denied;
   const roster = store.listAgents().filter((a) => a.status !== "retired").length;
   if (roster >= MAX_ROSTER) return fail(`Quadro cheio (${MAX_ROSTER} agentes). Demita alguém antes.`);
   if (input.name.length > 80 || input.role.length > 300) return fail("Nome (80) ou função (300) longos demais.");
@@ -77,6 +86,8 @@ export function companyRetireTool(
 ): AdminResult {
   const who = authorizeCeo(store, env);
   if (isResult(who)) return who;
+  const denied = requireHiringCeo(store, who);
+  if (denied) return denied;
   try {
     store.retireAgent(input.slug, who.slug);
     return { ok: true, text: `Aposentado: ${input.slug}. Avise o fundador no chat.` };

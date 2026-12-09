@@ -60,6 +60,11 @@ CREATE TABLE IF NOT EXISTS company (
   created_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS agents (
   id TEXT PRIMARY KEY,
   slug TEXT NOT NULL UNIQUE,
@@ -206,6 +211,21 @@ export class CompanyStore {
       | undefined;
     if (!r) throw new Error("company not initialised (run: oab company init)");
     return r;
+  }
+
+  /** Qual CEO contrata e demite. Padrão: ceo-claude. Quem muda é o fundador, pelo CLI. */
+  getHiringCeo(): string {
+    const r = this.db.prepare("SELECT value FROM settings WHERE key = 'hiring_ceo'").get() as
+      | { value: string }
+      | undefined;
+    return r?.value ?? "ceo-claude";
+  }
+
+  setHiringCeo(slug: string): void {
+    const a = this.getAgent(slug);
+    if (a?.kind !== "ceo") throw new Error(`${slug} nao e um CEO`);
+    this.db.prepare("INSERT INTO settings (key, value) VALUES ('hiring_ceo', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(a.slug);
+    this.audit("founder", "company.hiring_ceo_changed", { slug: a.slug });
   }
 
   maxActiveSessions(): number {

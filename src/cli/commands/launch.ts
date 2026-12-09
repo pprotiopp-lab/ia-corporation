@@ -79,7 +79,7 @@ export function registerLaunchCommand(program: Command): void {
           env[ENV_SESSION_TOKEN] = info.token;
           const company = store.getCompany();
           const peers = store.listAgents().filter((a) => a.kind === "ceo" && a.id !== agent.id);
-          roleArgs = ["--append-system-prompt", buildBriefing(agent, company.name, company.founder, peers)];
+          roleArgs = ["--append-system-prompt", buildBriefing(agent, company.name, company.founder, peers, store.getHiringCeo())];
           if (!options.keepUserMcps) {
             roleArgs.push(...buildLeanMcpArgs(mcpPath));
             console.log(`${chalk.green("✓")} Config enxuta: só o open-agent-bridge (use --keep-user-mcps para manter os seus MCPs)`);

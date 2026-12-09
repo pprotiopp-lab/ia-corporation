@@ -88,6 +88,22 @@ export function registerCompanyCommand(program: Command): void {
     });
 
   company
+    .command("hiring-ceo [slug]")
+    .description("Mostra ou muda qual CEO contrata e demite (só o fundador muda)")
+    .action((slug?: string) => {
+      try {
+        if (slug) {
+          withStore((s) => s.setHiringCeo(slug));
+          console.log(chalk.green(`Agora quem contrata e demite: ${slug}`));
+        } else {
+          console.log(`Quem contrata e demite: ${withStore((s) => s.getHiringCeo())}`);
+        }
+      } catch (e) {
+        fail(e);
+      }
+    });
+
+  company
     .command("reset-sessions")
     .description("Encerra sessões abertas (use depois de um travamento ou reinício)")
     .action(() => {

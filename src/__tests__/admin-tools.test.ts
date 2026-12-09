@@ -68,3 +68,27 @@ describe("ferramentas de administração", () => {
     expect(over.text).toContain("Quadro cheio");
   });
 });
+
+describe("um CEO só contrata", () => {
+  it("o outro CEO é recusado e a troca é do fundador", () => {
+    const store = setup();
+    const codex = envFor(store.openSession("ceo-codex"));
+    const r = companyHireTool(store, hire, codex);
+    expect(r.ok).toBe(false);
+    expect(r.text).toContain("ceo-claude");
+    expect(companyRetireTool(store, { slug: "artista-1" }, codex).ok).toBe(false);
+    expect(companyStatusTool(store, codex).ok).toBe(true);
+    expect(store.getAgent("artista-1")).toBeUndefined();
+    store.setHiringCeo("ceo-codex");
+    expect(companyHireTool(store, hire, codex).ok).toBe(true);
+    const claude = envFor(store.openSession("ceo-claude"));
+    expect(companyHireTool(store, { ...hire, slug: "artista-2" }, claude).ok).toBe(false);
+  });
+  it("só CEO pode ser o responsável", () => {
+    const store = setup();
+    const env = envFor(store.openSession("ceo-claude"));
+    companyHireTool(store, hire, env);
+    expect(() => store.setHiringCeo("artista-1")).toThrow();
+    expect(store.getHiringCeo()).toBe("ceo-claude");
+  });
+});

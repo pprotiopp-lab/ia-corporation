@@ -79,7 +79,7 @@ export function registerCodexCommand(program: Command): void {
           process.env[ENV_SESSION_TOKEN] = info.token;
           const company = store.getCompany();
           const peers = store.listAgents().filter((a) => a.kind === "ceo" && a.id !== agent.id);
-          briefing = buildBriefing(agent, company.name, company.founder, peers);
+          briefing = buildBriefing(agent, company.name, company.founder, peers, store.getHiringCeo());
           console.log(`${chalk.green("✓")} Papel: ${agent.slug} (${agent.badge}), sessão aberta`);
         } catch (err) {
           store.close();
