@@ -45,7 +45,7 @@ function raw(opts: {
 }): Promise<{ status: number; headers: Record<string, string | string[] | undefined>; body: string }> {
   return new Promise((resolve, reject) => {
     const req = httpRequest(
-      { host: "127.0.0.1", port: opts.port, method: opts.method ?? "GET", path: opts.path, headers: opts.headers },
+      { host: "localhost", port: opts.port, method: opts.method ?? "GET", path: opts.path, headers: opts.headers },
       (res) => {
         let body = "";
         res.on("data", (c) => (body += c));
@@ -195,7 +195,7 @@ describe("registry server rejects unauthenticated and cross-origin access", () =
     rmSync(home, { recursive: true, force: true });
   });
 
-  const hostOk = () => `127.0.0.1:${port}`;
+  const hostOk = () => `localhost:${port}`;
 
   it("returns 401 for every API route without a token", async () => {
     for (const path of ["/agents", "/health", "/channel/conversations"]) {
@@ -256,7 +256,7 @@ describe("registry server rejects unauthenticated and cross-origin access", () =
   });
 
   it("allows the same-origin dashboard and echoes that exact origin", async () => {
-    const origin = `http://127.0.0.1:${port}`;
+    const origin = `http://localhost:${port}`;
     const res = await raw({
       port,
       path: "/agents",
@@ -274,7 +274,7 @@ describe("registry server rejects unauthenticated and cross-origin access", () =
   });
 
   it("rejects websocket connections without a token, with a foreign Origin or a bad Host", async () => {
-    const url = `ws://127.0.0.1:${port}/ws`;
+    const url = `ws://localhost:${port}/ws`;
     expect(await wsAttempt(url, undefined, {})).toMatchObject({ opened: false, status: 401 });
     expect(await wsAttempt(url, undefined, { Authorization: `Bearer ${WRONG}` })).toMatchObject({
       opened: false,
@@ -289,17 +289,17 @@ describe("registry server rejects unauthenticated and cross-origin access", () =
   });
 
   it("accepts websocket connections with the bearer header or the subprotocol token, without echoing the token", async () => {
-    const url = `ws://127.0.0.1:${port}/ws`;
+    const url = `ws://localhost:${port}/ws`;
     expect(await wsAttempt(url, undefined, { Authorization: `Bearer ${TOKEN}` })).toMatchObject({ opened: true });
     const viaProtocol = await wsAttempt(url, ["oab.v1", `oab-token.${TOKEN}`], {
-      Origin: `http://127.0.0.1:${port}`,
+      Origin: `http://localhost:${port}`,
     });
     expect(viaProtocol.opened).toBe(true);
     expect(viaProtocol.protocol).toBe("oab.v1");
   });
 
   it("the shipped client works with the token and fails with 401 without it", async () => {
-    const url = `http://127.0.0.1:${port}`;
+    const url = `http://localhost:${port}`;
     const client = new RegistryClient(url);
     await expect(client.listAgents()).resolves.toEqual([]);
 
