@@ -29,3 +29,20 @@ Ambiente: Windows nativo (PowerShell), Node 24, codex-cli 0.163.0, Claude Code 2
 - Hook do usuário `UserPromptSubmit` falha sem `bash` no PATH (config pessoal, fora do projeto).
 - Consumo de cota: um "oi" no Codex custou ~12,8 mil tokens de entrada (contexto inicial). Medição de cota com 4 agentes ainda pendente.
 - Termos de uso de uso automatizado das assinaturas: leitura do founder ainda pendente (gate antes de escalar).
+
+## Medição de cota (2026-12-09) — teste leve de 5 trocas Claude -> Codex
+
+Planos observados: Claude Pro; ChatGPT **Plus** (não Pro; conferir em chatgpt.com/settings).
+
+Linha de base (antes): Claude sessão 28% / semana 39%; Codex 5h 100% sobrando / semana 55% sobrando.
+Depois de 5 trocas curtas ("OK n"): Claude sessão 29% / semana 39%; Codex 100% / 55% (sem mudança visível).
+
+- Claude: 20 requisições em ~4 min; custo equivalente em API ~US$ 0,27 (referência, não cobrado); 97% da entrada veio do cache; ~55 mil tokens de contexto reaproveitados por requisição (bagagem fixa da config do usuário: MCPs/plugins/skills).
+- `open-agent-bridge` ~1% do uso medido: o servidor de mensagens quase não pesa.
+- Resolução dos medidores é de 1%: o teste leve não sai da faixa de ruído. Falta medir uma tarefa real (leitura/escrita de código).
+- Já consumido antes dos testes: ~39% da semana (Claude) e ~45% da semana (Codex). Orçamento realista: 1–2 agentes por vez, tarefas curtas, os demais dormentes.
+
+## Decisões de projeto derivadas
+- Agentes da empresa rodam com **configuração enxuta** (sem MCPs/plugins pessoais do founder) para reduzir o contexto fixo por requisição.
+- A cota **semanal** é o orçamento principal, não só a janela de 5 horas.
+- Resposta a mensagem enviada pelo Claude não acorda o Claude sozinho (precisa de `channel_inbox`); mensagem nova do Codex acorda. Para reply, o orquestrador precisa de polling/loop. Com `pendingOnly=true` a resposta já chegada não aparece; usar `pendingOnly=false` para ver o status.
